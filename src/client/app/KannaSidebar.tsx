@@ -23,7 +23,6 @@ import { ChannelList, type ChannelActions, type RenderChatHoverCard, type Render
 import { useSidebarViewStore } from "../stores/sidebarViewStore"
 import { useChatTabsStore } from "../stores/chatTabsStore"
 import { isBackgroundOpenClick } from "../lib/background-open"
-import { MachineSwitcher } from "./MachineSwitcher"
 import { SidebarExpandControls } from "./SidebarExpandControls"
 import { getResolvedKeybindings } from "../lib/keybindings"
 import { useIsStandalone } from "../hooks/useIsStandalone"
@@ -112,8 +111,6 @@ interface KannaSidebarProps {
   onLoadPreview?: (chatId: string) => Promise<ChatPreview>
   /** Prompts to `git init` a chat's project — the hover card's "Setup Git". */
   onSetupGit: (chatId: string) => void
-  /** Hides the "Setup Kanna Cloud" prompt for good; Settings › Kanna Cloud still pairs. */
-  onDismissCloudSetup: () => void
   onRenameProject: (projectId: string, sidebarTitle: string | undefined, realTitle: string) => void
   onHideProject: (projectId: string) => void
   onReorderProjectGroups: (projectIds: string[]) => void
@@ -363,7 +360,6 @@ function KannaSidebarImpl({
   editorLabel,
   updateSnapshot,
   onOpenChangelog,
-  onDismissCloudSetup,
 }: KannaSidebarProps) {
   // The one place that wants the whole snapshot. Selected here rather than
   // passed down so a sidebar push re-renders this component and nothing above
@@ -1374,7 +1370,6 @@ function KannaSidebarImpl({
           onOpenExternalPath={onOpenExternalPath}
         />
 
-          <MachineSwitcher onDismissCloudSetup={onDismissCloudSetup} />
         <div className={cn("hidden md:block border-t border-border p-2", isStandalone && "pb-[55px]")}>
           <button
             type="button"

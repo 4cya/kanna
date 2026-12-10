@@ -177,9 +177,6 @@ function printHelp() {
 
 Usage:
   ${CLI_COMMAND} [options]
-  ${CLI_COMMAND} pair          Claim this machine on kanna.sh (prints a link + QR) and start
-  ${CLI_COMMAND} pair <code>   Same, using a code from https://kanna.sh/fleet
-  ${CLI_COMMAND} pair --status|--disable|--enable|--remove
   ${CLI_COMMAND} stop          Stop the ${CLI_COMMAND} running on this machine (a terminal's, or the Mac app's)
   ${CLI_COMMAND} slim-transcripts
                        Rewrite stored transcripts without raw tool payloads (stop ${CLI_COMMAND} first)
@@ -449,18 +446,10 @@ export async function runCli(argv: string[], deps: CliRuntimeDeps): Promise<CliR
   }
 
   if (parsedArgs.kind === "pair") {
-    const code = await (deps.runPairCommandImpl ?? runPairCommand)(parsedArgs.args, {
-      log: deps.log,
-      warn: deps.warn,
-    })
-    if (code !== 0 || parsedArgs.args.action !== "pair") {
-      return { kind: "exited", code }
-    }
-    // Successful pairing flows straight into a normal run — the machine
-    // comes online immediately and the hosted URL opens once the tunnel
-    // connects. From then on any plain `kanna` does the same (sticky).
-    deps.log(`${LOG_PREFIX} starting ${CLI_COMMAND}…`)
-    parsedArgs = parseArgs([])
+    // This fork is self-hosted; pairing against the hosted kanna.sh control
+    // plane is intentionally disabled.
+    deps.warn(`${LOG_PREFIX} Kanna Cloud pairing is disabled in this build`)
+    return { kind: "exited", code: 1 }
   }
 
   if (parsedArgs.kind === "slim-transcripts") {

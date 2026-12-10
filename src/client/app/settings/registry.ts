@@ -84,6 +84,9 @@ export type SettingsSectionId = SettingsSection["id"]
  * its rows and its palette entries don't exist.
  */
 export function isSettingsSectionVisible(id: SettingsSectionId) {
+  // This fork is self-hosted: the Cloud pairing section stays in the code for
+  // upstream compatibility but is never shown.
+  if (id === "cloud") return false
   return id !== "mac" || macSetupAvailable()
 }
 

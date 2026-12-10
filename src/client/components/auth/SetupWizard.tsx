@@ -1,26 +1,21 @@
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { useNavigate } from "react-router-dom"
-import { ArrowUpRight, Check, ChevronLeft, Cloud, Flower, LaptopMinimal } from "lucide-react"
+import { Check, ChevronLeft, Flower, LaptopMinimal } from "lucide-react"
 import { AUTH_SERVICE_LABELS, type AuthServiceId } from "../../../shared/types"
 import { cn } from "../../lib/utils"
-import { displayClaimUrl } from "../../lib/pairSession"
 import { useProviderAuthStore, useSetupStatus, selectAuthService } from "../../stores/providerAuthStore"
-import { CloudPairPanel } from "../cloud/CloudPairPanel"
-import { useCloudPairSession } from "../cloud/useCloudPairSession"
 import { AUTH_SERVICE_ICONS } from "../provider-icons"
 import { Button } from "../ui/button"
 import { AuthCard } from "./AuthCard"
 import { Done, MacSetupCards, SetupList, SetupRow, macSetupAvailable, macSetupSatisfied, useMacSetupState } from "./MacSetupStep"
 
 /**
- * The cloud step is dropped entirely when this machine can't use it (already
- * paired, or a run that can't pair in place), so the progress bar never
- * promises a step that won't appear. The This Mac step exists only in Kanna
- * for Mac (MacSetupStep), and comes first: Full Disk Access can make macOS
- * quit and reopen the app, better before anything else is under way.
+ * The This Mac step exists only in Kanna for Mac (MacSetupStep), and comes
+ * first: Full Disk Access can make macOS quit and reopen the app, better
+ * before anything else is under way.
  */
 const BASE_STEPS = ["github", "agents", "openrouter"] as const
-type SetupStep = "mac" | (typeof BASE_STEPS)[number] | "cloud" | "done"
+type SetupStep = "mac" | (typeof BASE_STEPS)[number] | "done"
 
 /** Auto-advance delay after a skippable step connects — long enough to see the ✓ land. */
 const AUTO_ADVANCE_MS = 900
@@ -42,10 +37,6 @@ function StepHeading({ title, description }: { title: string; description?: stri
  *   [ (‹)  |        Continue        ]
  *              Skip for now
  * Back is a circular icon button inline with Continue; Skip sits below.
- *
- * A step whose own action happens elsewhere (Kanna Cloud's sign-in link)
- * passes `link`: until the step is done, that link takes Continue's place,
- * so the step never shows a dead Continue next to the thing to do.
  */
 const FOOTER_PRESS = "transition-[scale,background-color,color,border-color] duration-150 ease-snappy active:scale-[0.97]"
 /** Back, Continue and the link that stands in for it: one height, so the row reads as one control. */
@@ -57,14 +48,12 @@ function StepFooter({
   onBack,
   onSkip,
   hint,
-  link,
 }: {
   canContinue: boolean
   onContinue: () => void
   onBack?: () => void
   onSkip?: () => void
   hint?: string
-  link?: { href: string; label: string }
 }) {
   return (
     <div className="mt-auto space-y-2 pt-10">
@@ -83,35 +72,17 @@ function StepFooter({
         ) : (
           <div aria-hidden className={cn(FOOTER_HEIGHT, "w-11 shrink-0")} />
         )}
-        {link && !canContinue ? (
-          <a
-            href={link.href}
-            target="_blank"
-            rel="noreferrer"
-            className={cn(
-              FOOTER_HEIGHT,
-              "inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-primary text-sm font-medium text-primary-foreground hover:bg-primary/90",
-              FOOTER_PRESS,
-            )}
-          >
-            {link.label}
-            <ArrowUpRight className="h-4 w-4" />
-          </a>
-        ) : (
-          // Disabled reads as not-yet, not as a broken button: a quiet muted
-          // fill instead of a half-transparent primary.
-          <Button
-            className={cn(
-              FOOTER_HEIGHT,
-              "flex-1 disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100",
-              FOOTER_PRESS,
-            )}
-            disabled={!canContinue}
-            onClick={onContinue}
-          >
-            Continue
-          </Button>
-        )}
+        <Button
+          className={cn(
+            FOOTER_HEIGHT,
+            "flex-1 disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100",
+            FOOTER_PRESS,
+          )}
+          disabled={!canContinue}
+          onClick={onContinue}
+        >
+          Continue
+        </Button>
         <div aria-hidden className={cn(FOOTER_HEIGHT, "w-11 shrink-0")} />
       </div>
       {/* The skip slot always occupies its height so the row above never jumps. */}
@@ -152,8 +123,7 @@ function SummaryRow({ icon, title, done, pending = "Skipped" }: {
 /**
  * Full-screen, distraction-free onboarding flow:
  *   0. This Mac (Kanna for Mac only) → 1. GitHub (skippable) → 2. at least one coding agent → 3. OpenRouter
- *   (skippable) → 4. Kanna Cloud (skippable, omitted when unavailable) →
- *   5. done. Reuses the AuthCard sign-in mechanics; steps that are already
+ *   (skippable) → 4. done. Reuses the AuthCard sign-in mechanics; steps that are already
  * satisfied are skipped on open, and skippable steps auto-advance the moment
  * they connect.
  */
@@ -190,12 +160,9 @@ export const SetupWizard = memo(function SetupWizard() {
   const ghKnown = ghStatus !== undefined && ghStatus !== "unknown"
   const macState = useMacSetupState(open && macStepEnabled)
 
-  // Kanna › Setup… in the Mac app opens this wizard; its Fleet menu's Put
-  // This Mac Online… opens it at the Kanna Cloud step.
-  const requestedStepRef = useRef<SetupStep | null>(null)
+  // Kanna › Setup… in the Mac app opens this wizard.
   useEffect(() => {
-    window.__kannaOpenSetup = (requested?: string) => {
-      requestedStepRef.current = requested === "cloud" ? "cloud" : null
+    window.__kannaOpenSetup = () => {
       useProviderAuthStore.getState().openSetupWizard()
     }
     return () => {
@@ -203,35 +170,13 @@ export const SetupWizard = memo(function SetupWizard() {
     }
   }, [])
 
-  const cloud = useCloudPairSession({ enabled: open })
-  // Decided once per open, from the first status that lands: a machine that
-  // pairs mid-wizard must not yank its own step out from under itself.
-  const [cloudStepEnabled, setCloudStepEnabled] = useState(false)
-  const cloudDecidedRef = useRef(false)
-  const cloudStartedRef = useRef(false)
-
-  useEffect(() => {
-    if (!open) {
-      cloudDecidedRef.current = false
-      cloudStartedRef.current = false
-      return
-    }
-    if (cloudDecidedRef.current || !cloud.loaded) return
-    cloudDecidedRef.current = true
-    const enabled = cloud.session.status !== "paired" && cloud.session.status !== "unsupported"
-    setCloudStepEnabled(enabled)
-    if (enabled && requestedStepRef.current === "cloud") setStep("cloud")
-    requestedStepRef.current = null
-  }, [open, cloud.loaded, cloud.session.status])
-
   const steps = useMemo<SetupStep[]>(
     () => [
       ...(macStepEnabled ? (["mac"] as const) : []),
       ...BASE_STEPS.filter((base) => base !== "github" || githubStepEnabled),
-      ...(cloudStepEnabled ? (["cloud"] as const) : []),
       "done",
     ],
-    [macStepEnabled, githubStepEnabled, cloudStepEnabled]
+    [macStepEnabled, githubStepEnabled]
   )
 
   // Steps push sideways: forward, the step leaves to the left as the next
@@ -278,16 +223,6 @@ export const SetupWizard = memo(function SetupWizard() {
     if (status.githubConnected && step !== "github") setGithubStepEnabled(false)
   }, [open, ghKnown, status.githubConnected, step])
 
-  // Entering the cloud step mints the claim URL (once — the server hands back
-  // the live session if one is already open).
-  const cloudStatus = cloud.session.status
-  const beginCloudPairing = cloud.begin
-  useEffect(() => {
-    if (step !== "cloud" || cloudStartedRef.current || cloudStatus === "paired") return
-    cloudStartedRef.current = true
-    beginCloudPairing()
-  }, [step, cloudStatus, beginCloudPairing])
-
   // Auto-advance skippable steps on the false→true connect transition only,
   // so navigating Back to an already-connected step doesn't bounce forward.
   const prevGithubRef = useRef(status.githubConnected)
@@ -303,22 +238,10 @@ export const SetupWizard = memo(function SetupWizard() {
       return () => clearTimeout(timer)
     }
     if (step === "openrouter" && openRouterJustConnected) {
-      const timer = setTimeout(() => go(cloudStepEnabled ? "cloud" : "done"), AUTO_ADVANCE_MS)
+      const timer = setTimeout(() => go("done"), AUTO_ADVANCE_MS)
       return () => clearTimeout(timer)
     }
-  }, [open, step, status.githubConnected, status.openRouterConnected, cloudStepEnabled])
-
-  // Same treatment for the cloud step: let the "you're live" state land, then
-  // move on. The machine keeps connecting in the background either way.
-  const machinePaired = cloud.session.status === "paired"
-  const prevPairedRef = useRef(machinePaired)
-  useEffect(() => {
-    const justPaired = !prevPairedRef.current && machinePaired
-    prevPairedRef.current = machinePaired
-    if (!open || step !== "cloud" || !justPaired) return
-    const timer = setTimeout(() => go("done"), AUTO_ADVANCE_MS * 2)
-    return () => clearTimeout(timer)
-  }, [open, step, machinePaired])
+  }, [open, step, status.githubConnected, status.openRouterConnected])
 
   const stepIndex = steps.indexOf(step)
   const progressPercent = ((stepIndex + 1) / steps.length) * 100
@@ -407,32 +330,6 @@ export const SetupWizard = memo(function SetupWizard() {
             </>
           ) : null}
 
-          {current === "cloud" ? (
-            <>
-              <StepHeading
-                title="Use this machine anywhere"
-                description="A free URL for it, in any browser."
-              />
-              <div className="mt-8">
-                <CloudPairPanel
-                  session={cloud.session}
-                  starting={cloud.starting}
-                  onRetry={cloud.begin}
-                  showOpenButton={false}
-                />
-              </div>
-              <StepFooter
-                canContinue={machinePaired}
-                onContinue={goNext}
-                onBack={goBack}
-                onSkip={!machinePaired ? goNext : undefined}
-                link={cloud.session.status === "waiting" && cloud.session.claimUrl
-                  ? { href: cloud.session.claimUrl, label: "Open link & sign in" }
-                  : undefined}
-              />
-            </>
-          ) : null}
-
           {current === "done" ? (
             <>
               <div className="flex flex-col items-center gap-4">
@@ -460,13 +357,6 @@ export const SetupWizard = memo(function SetupWizard() {
                     title="This Mac"
                     done={macSetupSatisfied(macState)}
                     pending="Partly"
-                  />
-                ) : null}
-                {cloudStepEnabled ? (
-                  <SummaryRow
-                    icon={<Cloud className="size-4" />}
-                    title={machinePaired && cloud.session.appOrigin ? displayClaimUrl(cloud.session.appOrigin) : "Kanna Cloud"}
-                    done={machinePaired}
                   />
                 ) : null}
               </SetupList>
