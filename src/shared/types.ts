@@ -32,22 +32,6 @@ export type AttachmentKind = "image" | "file"
 export type StandaloneTranscriptAttachmentMode = "metadata" | "bundle"
 export type StandaloneTranscriptTheme = "light" | "dark"
 
-export interface SkillSearchResult {
-  id: string
-  skillId: string
-  name: string
-  installs: number
-  source: string
-}
-
-export interface SkillSearchSnapshot {
-  query: string
-  searchType: string
-  skills: SkillSearchResult[]
-  count: number
-  duration_ms: number
-}
-
 export interface SkillInstallResult {
   source: string
   skillId: string

@@ -1,4 +1,4 @@
-import { BookText, Cloud, Command, FlaskConical, Gauge, KeyRound, LaptopMinimal, MessageSquareQuote, ScrollText, Settings2, type LucideIcon } from "lucide-react"
+import { BookText, Cloud, Command, FlaskConical, Gauge, KeyRound, LaptopMinimal, MessageSquareQuote, Settings2, type LucideIcon } from "lucide-react"
 import { macSetupAvailable } from "../../lib/macApp"
 
 /**
@@ -66,13 +66,6 @@ export const SETTINGS_SECTIONS = [
     icon: FlaskConical as LucideIcon,
     subtitle: "Experimental features that are still in progress.",
   },
-  // always last
-  {
-    id: "changelog",
-    label: "Changelog",
-    icon: ScrollText as LucideIcon,
-    subtitle: "Release notes from the public GitHub releases feed.",
-  },
 ] as const
 
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]
@@ -84,9 +77,9 @@ export type SettingsSectionId = SettingsSection["id"]
  * its rows and its palette entries don't exist.
  */
 export function isSettingsSectionVisible(id: SettingsSectionId) {
-  // This fork is self-hosted: the Cloud pairing and upstream Changelog
-  // sections stay in the code for upstream compatibility but are never shown.
-  if (id === "cloud" || id === "changelog") return false
+  // This fork is self-hosted: the Cloud pairing section stays in the code for
+  // upstream compatibility but is never shown.
+  if (id === "cloud") return false
   return id !== "mac" || macSetupAvailable()
 }
 

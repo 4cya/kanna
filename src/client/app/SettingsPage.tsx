@@ -24,15 +24,6 @@ import type { KannaState } from "./useKannaState"
 
 // Sections live under ./settings/; these re-exports keep the historical
 // public API of this module intact (tests and older imports).
-export {
-  ChangelogSection,
-  fetchGithubReleases,
-  formatPublishedDate,
-  getCachedChangelog,
-  loadChangelog,
-  resetSettingsPageChangelogCache,
-  setCachedChangelog,
-} from "./settings/ChangelogSection"
 export { SkillsSection } from "./settings/SkillsSection"
 export {
   getKeybindingsSubtitle,

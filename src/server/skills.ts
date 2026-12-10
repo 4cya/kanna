@@ -5,7 +5,6 @@ import type {
   GlobalSkillsSnapshot,
   InstalledSkillsSnapshot,
   SkillInstallResult,
-  SkillSearchSnapshot,
   SkillUninstallResult,
 } from "../shared/types"
 import { listGlobalSkills } from "./harness-skills"
@@ -81,57 +80,6 @@ export async function listInstalledSkills(lockFilePath = getGlobalSkillLockPath(
       lockFilePath,
       skills: [],
     }
-  }
-}
-
-export async function searchSkills(query: string, limit = 100): Promise<SkillSearchSnapshot> {
-  const normalizedQuery = query.trim()
-  if (normalizedQuery.length < 2) {
-    return {
-      query: normalizedQuery,
-      searchType: "fuzzy",
-      skills: [],
-      count: 0,
-      duration_ms: 0,
-    }
-  }
-
-  const normalizedLimit = Math.max(1, Math.min(100, Math.trunc(limit)))
-  const url = new URL("https://skills.sh/api/search")
-  url.searchParams.set("q", normalizedQuery)
-  url.searchParams.set("limit", String(normalizedLimit))
-
-  const response = await fetch(url, {
-    signal: AbortSignal.timeout(10_000),
-  })
-  if (!response.ok) {
-    throw new Error(`Skills search failed with status ${response.status}.`)
-  }
-
-  const payload = await response.json() as Partial<SkillSearchSnapshot>
-  return {
-    query: typeof payload.query === "string" ? payload.query : normalizedQuery,
-    searchType: typeof payload.searchType === "string" ? payload.searchType : "fuzzy",
-    skills: Array.isArray(payload.skills)
-      ? payload.skills
-        .filter((skill) => (
-          skill
-          && typeof skill === "object"
-          && typeof skill.id === "string"
-          && typeof skill.skillId === "string"
-          && typeof skill.name === "string"
-          && typeof skill.source === "string"
-        ))
-        .map((skill) => ({
-          id: skill.id,
-          skillId: skill.skillId,
-          name: skill.name,
-          installs: typeof skill.installs === "number" ? skill.installs : 0,
-          source: skill.source,
-        }))
-      : [],
-    count: typeof payload.count === "number" ? payload.count : 0,
-    duration_ms: typeof payload.duration_ms === "number" ? payload.duration_ms : 0,
   }
 }
 

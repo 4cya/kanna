@@ -177,10 +177,9 @@ export type ClientCommand =
   /** Ack result: LlmProviderSnapshot with the exchanged key saved. */
   | { type: "auth.openrouter.exchange"; code: string }
   | { type: "chat.listSkills"; provider: AgentProvider; chatId?: string; projectId?: string }
-  | { type: "skills.search"; query: string; limit?: number }
+  | { type: "skills.listInstalled" }
   | { type: "skills.install"; source: string; skillId: string }
   | { type: "skills.uninstall"; skillId: string }
-  | { type: "skills.listInstalled" }
   | { type: "skills.listGlobal" }
   | {
       type: "settings.writeLlmProvider"
