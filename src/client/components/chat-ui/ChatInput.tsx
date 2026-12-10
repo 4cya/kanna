@@ -1172,7 +1172,12 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>(function ChatInput({
       return
     }
 
-    if (event.key === "Enter" && !event.shiftKey && (event.metaKey || event.ctrlKey)) {
+    // An IME composition uses Enter to confirm the candidate; never treat that
+    // as a send. `keyCode === 229` covers browsers that do not set isComposing
+    // on the synthetic event.
+    const isComposing = event.nativeEvent.isComposing || event.keyCode === 229
+
+    if (event.key === "Enter" && !event.shiftKey && !isComposing && (event.metaKey || event.ctrlKey)) {
       const action = resolveModifiedEnter(
         { text: value, attachmentCount: attachments.length },
         Boolean(oldestQueuedMessageId && onSendQueuedNow)
@@ -1185,8 +1190,11 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>(function ChatInput({
       }
     }
 
-    const isTouchDevice = "ontouchstart" in window || navigator.maxTouchPoints > 0
-    if (event.key === "Enter" && !event.shiftKey && !isTouchDevice && !disabled && canSubmit && !hasPendingUploads) {
+    // A touchscreen laptop still has a fine pointer (mouse/trackpad), so Enter
+    // sends there. Only a coarse-only device (phone/tablet) keeps Enter as a
+    // newline and relies on the send button.
+    const hasFinePointer = window.matchMedia("(any-pointer: fine)").matches
+    if (event.key === "Enter" && !event.shiftKey && !isComposing && hasFinePointer && !disabled && canSubmit && !hasPendingUploads) {
       event.preventDefault()
       void handleSubmit({ withModifier: event.metaKey || event.ctrlKey })
     }
