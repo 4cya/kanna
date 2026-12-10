@@ -17,8 +17,6 @@ import {
   SkillsSection,
 } from "./SettingsPage"
 import { SettingsActionButton } from "./settings/shared"
-import type { UpdateSnapshot } from "../../shared/types"
-import { LabsSection } from "./settings/LabsSection"
 
 const SAMPLE_RELEASES = [
   {
@@ -45,65 +43,6 @@ const SAMPLE_RELEASES = [
 
 afterEach(() => {
   resetSettingsPageChangelogCache()
-})
-
-function createUpdateSnapshot(overrides: Partial<UpdateSnapshot> = {}): UpdateSnapshot {
-  return {
-    currentVersion: "1.0.0",
-    latestVersion: "1.1.0",
-    status: "available",
-    updateAvailable: true,
-    lastCheckedAt: 123,
-    error: null,
-    installAction: "restart",
-    reloadRequestedAt: null,
-    ...overrides,
-  }
-}
-
-describe("nightly status in Labs", () => {
-  const cases: Array<[UpdateSnapshot["nightly"], string]> = [
-    [undefined, "Latest nightly not checked yet"],
-    [{ status: "checking", latestCommitSha: null, lastCheckedAt: null, error: null }, "Checking latest nightly…"],
-    [{ status: "up_to_date", latestCommitSha: "abc1234", lastCheckedAt: 123, error: null }, "Latest nightly installed"],
-    [{ status: "available", latestCommitSha: "def5678", lastCheckedAt: 123, error: null }, "New nightly available"],
-    [{ status: "error", latestCommitSha: null, lastCheckedAt: 123, error: "GitHub unavailable" }, "Could not check latest nightly"],
-  ]
-
-  test.each(cases)("uses the nightly result even when npm is up to date: %j", (nightly, label) => {
-    const html = renderToStaticMarkup(
-      <LabsSection
-        appVersion="0.69.0"
-        state={{
-          appSettings: null,
-          updateSnapshot: createUpdateSnapshot({
-            currentVersion: "0.69.0-nightly.abc1234", status: "up_to_date", updateAvailable: false, nightly,
-          }),
-          handleWriteAppSettings: async () => {},
-          handleInstallNightly: async () => {},
-          handleInstallStable: async () => {},
-          handleCheckForUpdates: async () => {},
-        }}
-      />
-    )
-    expect(html).toContain(label)
-    expect(html).toContain('role="status"')
-    if (nightly?.status === "available") {
-      expect(html).not.toContain("Check again")
-    } else {
-      expect(html).toContain("Check again")
-    }
-    if (nightly?.latestCommitSha && nightly.lastCheckedAt) {
-      expect(html).toContain(`<p class="whitespace-nowrap">Latest: <code>${nightly.latestCommitSha.slice(0, 7)}</code> as of ${new Date(nightly.lastCheckedAt).toLocaleTimeString()}</p>`)
-      expect(html).not.toContain("Last checked")
-    }
-    if (nightly?.status === "up_to_date") {
-      expect(html).not.toContain("Build latest")
-    } else {
-      expect(html).toContain("Build latest")
-    }
-    if (nightly?.status !== "up_to_date") expect(html).not.toContain("Latest nightly installed")
-  })
 })
 
 describe("fetchGithubReleases", () => {
@@ -318,17 +257,12 @@ describe("ChangelogSection", () => {
         releases={SAMPLE_RELEASES}
         error={null}
         onRetry={() => {}}
-        updateSnapshot={createUpdateSnapshot({ latestVersion: "0.8.1", currentVersion: "0.8.1" })}
-        currentVersion="1.0.0"
-        onInstallUpdate={() => {}}
-        onCheckForUpdates={() => {}}
+        currentVersion="0.8.1"
       />
     )
 
     expect(html).not.toContain("You are currently running this version of Kanna.")
     expect(html).toContain("Current")
-    expect(html).toContain("Update")
-    expect(html).toContain("Update")
     expect(html).toContain("v0.8.1")
     expect(html).toContain("Better cursor color")
     expect(html).toContain('aria-label="View release on GitHub"')
@@ -346,58 +280,12 @@ describe("ChangelogSection", () => {
         releases={[]}
         error="GitHub said no"
         onRetry={() => {}}
-        updateSnapshot={createUpdateSnapshot({ updateAvailable: false, status: "error", error: "GitHub said no" })}
         currentVersion="1.0.0"
-        onInstallUpdate={() => {}}
-        onCheckForUpdates={() => {}}
       />
     )
 
     expect(html).toContain("Could not load changelog")
     expect(html).toContain("GitHub said no")
     expect(html).toContain("Retry")
-  })
-
-  test("renders check-for-updates when no update is available", () => {
-    const html = renderToStaticMarkup(
-      <ChangelogSection
-        status="success"
-        releases={SAMPLE_RELEASES}
-        error={null}
-        onRetry={() => {}}
-        updateSnapshot={createUpdateSnapshot({
-          latestVersion: "1.0.0",
-          status: "up_to_date",
-          updateAvailable: false,
-        })}
-        currentVersion="1.0.0"
-        onInstallUpdate={() => {}}
-        onCheckForUpdates={() => {}}
-      />
-    )
-
-    expect(html).toContain("Check for updates")
-    expect(html).not.toContain(">Update<")
-  })
-
-  test("disables the update action while updating", () => {
-    const html = renderToStaticMarkup(
-      <ChangelogSection
-        status="success"
-        releases={SAMPLE_RELEASES}
-        error={null}
-        onRetry={() => {}}
-        updateSnapshot={createUpdateSnapshot({
-          latestVersion: "0.8.1",
-          status: "restart_pending",
-        })}
-        currentVersion="1.0.0"
-        onInstallUpdate={() => {}}
-        onCheckForUpdates={() => {}}
-      />
-    )
-
-    expect(html).toContain("disabled")
-    expect(html).toContain("Updating")
   })
 })

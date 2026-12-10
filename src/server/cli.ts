@@ -13,6 +13,11 @@ import { startKannaServer } from "./server"
 import { startCloudflaredBackgroundUpdate } from "./cloudflared-updater"
 import { exitWithParent, openInMacApp } from "./mac-app"
 
+// This fork never checks for or installs upstream releases. The library-level
+// check stays for upstream compatibility, but every real entry point defaults
+// it off before `runCli` runs.
+process.env.KANNA_DISABLE_SELF_UPDATE ??= "1"
+
 // Read version from package.json at the package root
 const pkg = await Bun.file(new URL("../../package.json", import.meta.url)).json()
 const VERSION: string = pkg.version ?? "0.0.0"
@@ -24,23 +29,11 @@ process.on("unhandledRejection", (reason) => {
 })
 
 const argv = process.argv.slice(2)
-let resolveExitAction: ((action: "ui_restart" | "exit") => void) | null = null
 
 const result = await runCli(argv, {
   version: VERSION,
   bunVersion: Bun.version,
-  startServer: async (options) => {
-    const started = await startKannaServer(options)
-    if (started.updateManager && options.update) {
-      started.updateManager.onChange((snapshot) => {
-        if (snapshot.status !== "restart_pending") return
-        console.log(`${LOG_PREFIX} update installed, shutting down current process for restart`)
-        resolveExitAction?.("ui_restart")
-      })
-    }
-
-    return started
-  },
+  startServer: startKannaServer,
   fetchLatestVersion: fetchLatestPackageVersion,
   installVersion: installPackageVersion,
   installNightly: () => installNightlyBuild({ log: console.log }),
@@ -67,8 +60,6 @@ if (result.kind === "restarting") {
 }
 
 const exitAction = await new Promise<"ui_restart" | "exit">((resolve) => {
-  resolveExitAction = resolve
-
   const shutdown = () => {
     resolve("exit")
   }

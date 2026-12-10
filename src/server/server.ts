@@ -2,7 +2,7 @@ import { homedir } from "node:os"
 import { PerformanceLog } from "./performance-log"
 import path from "node:path"
 import { readFile, realpath, stat } from "node:fs/promises"
-import { APP_NAME, getDataDir, getDataRootDir, getDataRootDirDisplay, getRuntimeProfile, LOG_PREFIX } from "../shared/branding"
+import { APP_NAME, getDataDir, getDataRootDir, getDataRootDirDisplay, LOG_PREFIX } from "../shared/branding"
 import type { ChatAttachment } from "../shared/types"
 import type { ShareMode } from "../shared/share"
 import { servedFileHeaders } from "../shared/served-files"
@@ -51,9 +51,8 @@ import { getMachineDisplayName, getMachineHostNames } from "./machine-name"
 import { checkRequest, createHostAllowlist, createRefusalLog, isLoopbackBind, parseAllowedHostsFile, refusalResponse } from "./request-guard"
 import { PortTunnelManager } from "./port-tunnels"
 import { TerminalManager } from "./terminal-manager"
-import { UpdateManager } from "./update-manager"
 import type { UpdateInstallAttemptResult } from "./cli-runtime"
-import { fetchMainCommitSha, type NightlyInstallResult } from "./nightly"
+import type { NightlyInstallResult } from "./nightly"
 import { createWsRouter, type ClientState } from "./ws-router"
 import { instanceFingerprint } from "./instance"
 import { deleteProjectUpload, inferAttachmentContentType, inferProjectFileContentType, persistProjectUpload } from "./uploads"
@@ -192,7 +191,6 @@ export async function startKannaServer(options: StartKannaServerOptions = {}) {
   const port = options.port ?? 3210
   const hostname = options.host ?? "127.0.0.1"
   const strictPort = options.strictPort ?? false
-  const runtimeProfile = getRuntimeProfile()
   // Runs alongside the store setup below (~0.5 s for a zsh with nvm) and is
   // awaited before anything can start an agent.
   const machine = options.machine ?? {}
@@ -305,18 +303,8 @@ export async function startKannaServer(options: StartKannaServerOptions = {}) {
   await keybindings.initialize()
   // This fork never reports to the upstream analytics endpoint.
   const analytics = NoopAnalyticsReporter
-  const updateManager = options.update
-    ? new UpdateManager({
-      currentVersion: options.update.version,
-      fetchLatestVersion: options.update.fetchLatestVersion,
-      fetchLatestNightlySha: fetchMainCommitSha,
-      installVersion: options.update.installVersion,
-      installNightly: options.update.installNightly,
-      devMode: runtimeProfile === "dev",
-      trackEvent: analytics.track.bind(analytics),
-      onCheck: options.update.checkCloudflared,
-    })
-    : null
+  // This fork never checks for or installs upstream releases.
+  const updateManager = null
   const codexManager = machine.codexManager ?? new CodexAppServerManager()
   // `kanna <tool>` in an agent's shell reaches its chat's tools here.
   const toolGateway = createKannaToolGateway({ isLive: (chatId) => Boolean(store.getChat(chatId)) })

@@ -340,7 +340,7 @@ export function SettingsPage() {
                 </div>
 
                 {selectedPage === "general" ? (
-                  <GeneralSection state={state} appVersion={appVersion} />
+                  <GeneralSection state={state} />
                 ) : selectedPage === "mac" ? (
                   <MacSection />
                 ) : selectedPage === "providers" ? (
@@ -356,21 +356,14 @@ export function SettingsPage() {
                 ) : selectedPage === "usage" ? (
                   <UsageSection state={state} />
                 ) : selectedPage === "labs" ? (
-                  <LabsSection state={state} appVersion={appVersion} />
+                  <LabsSection state={state} />
                 ) : (
                   <ChangelogSection
                     status={changelog.status}
                     releases={changelog.releases}
                     error={changelog.error}
                     onRetry={changelog.retry}
-                    updateSnapshot={state.updateSnapshot}
                     currentVersion={appVersion}
-                    onInstallUpdate={() => {
-                      void state.handleInstallUpdate()
-                    }}
-                    onCheckForUpdates={() => {
-                      void state.handleCheckForUpdates({ force: true })
-                    }}
                   />
                 )}
               </div>

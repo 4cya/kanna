@@ -1,8 +1,6 @@
 import { useEffect, useState } from "react"
-import { DownloadCloud } from "lucide-react"
 import Markdown from "react-markdown"
 import remarkGfm from "remark-gfm"
-import type { UpdateSnapshot } from "../../../shared/types"
 import { markdownComponents } from "../../components/messages/shared"
 import { cn } from "../../lib/utils"
 import { SettingsActionButton, SettingsBadge, SettingsNotice, SettingsPlaceholder } from "./shared"
@@ -157,25 +155,16 @@ export function ChangelogSection({
   releases,
   error,
   onRetry,
-  updateSnapshot,
   currentVersion,
-  onInstallUpdate,
-  onCheckForUpdates,
 }: {
   status: ChangelogStatus
   releases: GithubRelease[]
   error: string | null
   onRetry: () => void
-  updateSnapshot: UpdateSnapshot | null
   currentVersion: string
-  onInstallUpdate: () => void
-  onCheckForUpdates: () => void
 }) {
-  const latestVersion = updateSnapshot?.latestVersion ?? releases[0]?.tag_name ?? "Unknown"
-  const currentVersionLabel = updateSnapshot?.currentVersion ?? currentVersion
-  const isChecking = updateSnapshot?.status === "checking"
-  const isUpdating = updateSnapshot?.status === "updating" || updateSnapshot?.status === "restart_pending"
-  const canInstallUpdate = updateSnapshot?.updateAvailable === true
+  const latestVersion = releases[0]?.tag_name ?? "Unknown"
+  const currentVersionLabel = currentVersion
   const normalizedLatestVersion = latestVersion.replace(/^v/i, "")
   const normalizedCurrentVersion = currentVersionLabel.replace(/^v/i, "")
 
@@ -203,17 +192,6 @@ export function ChangelogSection({
         <SettingsPlaceholder>
           GitHub did not return any published releases for this repository.
         </SettingsPlaceholder>
-      ) : null}
-
-      {!canInstallUpdate && status === "success" ? (
-        <div className="flex justify-end">
-          <SettingsActionButton
-            onClick={onCheckForUpdates}
-            disabled={isChecking || isUpdating}
-          >
-            {isChecking ? "Checking…" : "Check for updates"}
-          </SettingsActionButton>
-        </div>
       ) : null}
 
       {status === "success" && releases.length > 0 ? (
@@ -250,17 +228,6 @@ export function ChangelogSection({
                   >
                     <GitHubIcon className="h-4 w-4" />
                   </a>
-
-                  {isLatestRelease && canInstallUpdate ? (
-                    <SettingsActionButton
-                      prominent
-                      onClick={onInstallUpdate}
-                      disabled={isUpdating}
-                      icon={<DownloadCloud />}
-                    >
-                      {isUpdating ? "Updating…" : "Update"}
-                    </SettingsActionButton>
-                  ) : null}
                 </div>
               </div>
 

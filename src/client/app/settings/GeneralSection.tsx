@@ -1,8 +1,6 @@
 import { useEffect, useState } from "react"
-import { DownloadCloud } from "lucide-react"
-import { useNavigate } from "react-router-dom"
 import type { EditorPreset } from "../../../shared/protocol"
-import { DEFAULT_NEW_PROJECTS_DIRECTORY, isNightlyVersion, type PaneVisibilityScope, type SubmitWhileRunning } from "../../../shared/types"
+import { DEFAULT_NEW_PROJECTS_DIRECTORY, type PaneVisibilityScope, type SubmitWhileRunning } from "../../../shared/types"
 import { EDITOR_OPTIONS, EditorIcon } from "../../components/editor-icons"
 import { useInstalledEditors } from "../../components/open-external-menu"
 import { Input } from "../../components/ui/input"
@@ -39,12 +37,10 @@ import {
   handleSettingsInputKeyDown,
   resolveChatBrowserNotificationPreferenceAfterPermission,
   SETTINGS_CONTROL_CLASS,
-  SETTINGS_INLINE_ACTION_CLASS,
   SETTINGS_NUMBER_INPUT_CLASS,
   SettingsErrorBanner,
   SettingsField,
   SettingsGroup,
-  SettingsActionButton,
   SettingsGroups,
   SettingsRow,
   SettingsSelect,
@@ -77,18 +73,14 @@ const chatBrowserNotificationPreferenceOptions: { value: ChatBrowserNotification
 
 export function GeneralSection({
   state,
-  appVersion,
 }: {
   state: Pick<
     KannaState,
-    "updateSnapshot" | "appSettings" | "handleWriteAppSettings" | "handleCheckForUpdates" | "handleInstallUpdate"
+    "appSettings" | "handleWriteAppSettings"
   >
-  appVersion: string
 }) {
-  const navigate = useNavigate()
   const { theme, setTheme } = useTheme()
   const appSettings = state.appSettings
-  const updateSnapshot = state.updateSnapshot
   const handleWriteAppSettings = state.handleWriteAppSettings
 
   const scrollbackLines = useTerminalPreferencesStore((store) => store.scrollbackLines)
@@ -117,20 +109,6 @@ export function GeneralSection({
   const transcriptWindow = appSettings?.transcript?.windowAssistantMessages ?? DEFAULT_TRANSCRIPT_WINDOW_ASSISTANT_MESSAGES
   const [transcriptWindowDraft, setTranscriptWindowDraft] = useState(String(transcriptWindow))
   const [appSettingsError, setAppSettingsError] = useState<string | null>(null)
-
-  const updateStatusLabel = updateSnapshot?.status === "checking"
-    ? "Checking for updates…"
-    : updateSnapshot?.status === "updating"
-      ? "Installing update…"
-      : updateSnapshot?.status === "restart_pending"
-        ? "Restarting Kanna…"
-        : updateSnapshot?.status === "available"
-          ? `Update available${updateSnapshot.latestVersion ? `: ${updateSnapshot.latestVersion}` : ""}`
-          : updateSnapshot?.status === "up_to_date"
-            ? isNightlyVersion(updateSnapshot.currentVersion) ? "No newer stable release" : "Up to date"
-            : updateSnapshot?.status === "error"
-              ? "Update check failed"
-              : "Not checked yet"
 
   useEffect(() => {
     setScrollbackDraft(String(scrollbackLines))
@@ -330,62 +308,10 @@ export function GeneralSection({
     .replaceAll("{line}", "12")
     .replaceAll("{column}", "1")
 
-  const isCheckingForUpdate = updateSnapshot?.status === "checking"
-  const isInstallingUpdate = updateSnapshot?.status === "updating" || updateSnapshot?.status === "restart_pending"
-  const currentVersionLabel = updateSnapshot?.currentVersion ?? appVersion
-
   return (
     <>
       {appSettingsError ? <SettingsErrorBanner message={appSettingsError} /> : null}
       <SettingsGroups>
-        <SettingsGroup>
-          <SettingsRow
-            def={SETTINGS_ROWS.applicationUpdate}
-            description={(
-              <>
-                <span>Kanna {currentVersionLabel}. {updateStatusLabel}.</span>
-                {updateSnapshot?.lastCheckedAt ? (
-                  <span> Last checked {new Intl.DateTimeFormat(undefined, {
-                    month: "short",
-                    day: "numeric",
-                    hour: "numeric",
-                    minute: "2-digit",
-                  }).format(updateSnapshot.lastCheckedAt)}.</span>
-                ) : null}
-                {updateSnapshot?.error ? (
-                  <span> {updateSnapshot.error}</span>
-                ) : null}
-                {" "}
-                <button
-                  type="button"
-                  onClick={() => navigate("/settings/changelog")}
-                  className={SETTINGS_INLINE_ACTION_CLASS}
-                >
-                  Changelog
-                </button>
-              </>
-            )}
-          >
-            {updateSnapshot?.updateAvailable ? (
-              <SettingsActionButton
-                prominent
-                onClick={() => { void state.handleInstallUpdate() }}
-                disabled={isInstallingUpdate}
-                icon={<DownloadCloud />}
-              >
-                {isInstallingUpdate ? "Updating…" : `Update to ${updateSnapshot.latestVersion ?? "latest"}`}
-              </SettingsActionButton>
-            ) : (
-              <SettingsActionButton
-                onClick={() => { void state.handleCheckForUpdates({ force: true }) }}
-                disabled={isCheckingForUpdate || isInstallingUpdate}
-              >
-                {isCheckingForUpdate ? "Checking…" : "Check for updates"}
-              </SettingsActionButton>
-            )}
-          </SettingsRow>
-        </SettingsGroup>
-
         <SettingsGroup title="Appearance">
           <SettingsRow def={SETTINGS_ROWS.theme}>
             <SettingsSelect value={theme} onValueChange={(value) => handleThemeChange(value as ThemePreference)}>
