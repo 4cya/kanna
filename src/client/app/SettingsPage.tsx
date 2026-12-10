@@ -9,7 +9,6 @@ import { useLocation, useNavigate, useOutletContext, useParams } from "react-rou
 import { getKeybindingsFilePathDisplay, SDK_CLIENT_APP } from "../../shared/branding"
 import { getResolvedKeybindings } from "../lib/keybindings"
 import { cn } from "../lib/utils"
-import { ChangelogSection, useChangelog } from "./settings/ChangelogSection"
 import { GeneralSection } from "./settings/GeneralSection"
 import { KeybindingsSection } from "./settings/KeybindingsSection"
 import { LabsSection } from "./settings/LabsSection"
@@ -132,7 +131,6 @@ export function SettingsPage() {
   const machineName = state.localProjects?.machine.displayName ?? "Unavailable"
   const projectCount = state.localProjects?.projects.length ?? 0
   const appVersion = SDK_CLIENT_APP.split("/")[1] ?? "unknown"
-  const changelog = useChangelog(selectedPage === "changelog" && !isConnecting)
   const resolvedKeybindings = useMemo(() => getResolvedKeybindings(state.keybindings), [state.keybindings])
   const keybindingsFilePathDisplay = resolvedKeybindings.filePathDisplay || getKeybindingsFilePathDisplay()
 
@@ -354,15 +352,7 @@ export function SettingsPage() {
                   <UsageSection state={state} />
                 ) : selectedPage === "labs" ? (
                   <LabsSection state={state} />
-                ) : (
-                  <ChangelogSection
-                    status={changelog.status}
-                    releases={changelog.releases}
-                    error={changelog.error}
-                    onRetry={changelog.retry}
-                    currentVersion={appVersion}
-                  />
-                )}
+                ) : null}
               </div>
             )}
 

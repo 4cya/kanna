@@ -120,9 +120,13 @@ describe("resolveSettingsSectionId", () => {
   test("accepts known settings sections", () => {
     expect(resolveSettingsSectionId("general")).toBe("general")
     expect(resolveSettingsSectionId("providers")).toBe("providers")
-    expect(resolveSettingsSectionId("changelog")).toBe("changelog")
     expect(resolveSettingsSectionId("keybindings")).toBe("keybindings")
     expect(resolveSettingsSectionId("skills")).toBe("skills")
+  })
+
+  test("hides upstream sections", () => {
+    expect(resolveSettingsSectionId("changelog")).toBeNull()
+    expect(resolveSettingsSectionId("cloud")).toBeNull()
   })
 
   test("rejects unknown settings sections", () => {
@@ -139,7 +143,7 @@ describe("resolveSettingsSectionId", () => {
 })
 
 describe("SkillsSection", () => {
-  test("renders the skills.sh search box and installed section", () => {
+  test("renders the installed-skills filter and empty state", () => {
     const html = renderToStaticMarkup(
       <SkillsSection
         state={{
@@ -152,7 +156,7 @@ describe("SkillsSection", () => {
     )
 
     expect(html).toContain("No global skills installed yet")
-    expect(html).toContain("Add skills from skills.sh")
+    expect(html).toContain("Filter installed skills")
     expect(html).toContain("searchbox")
   })
 })

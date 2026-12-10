@@ -1,12 +1,9 @@
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react"
-import { Ellipsis, ExternalLink, FolderOpen, Loader2, Search, Trash2, X } from "lucide-react"
+import { Ellipsis, FolderOpen, Loader2, Search, Trash2, X } from "lucide-react"
 import type {
   AgentProvider,
   GlobalSkillSummary,
   GlobalSkillsSnapshot,
-  SkillInstallResult,
-  SkillSearchResult,
-  SkillSearchSnapshot,
   SkillUninstallResult,
 } from "../../../shared/types"
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from "../../components/ui/context-menu"
@@ -14,7 +11,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../components/ui/too
 import { PROVIDER_ICONS } from "../../components/chat-ui/ChatPreferenceControls"
 import type { KannaState } from "../useKannaState"
 import { cn } from "../../lib/utils"
-import { SETTINGS_LIST_CARD_CLASS, SettingsActionButton, SettingsNotice } from "./shared"
+import { SETTINGS_LIST_CARD_CLASS, SettingsNotice } from "./shared"
 
 const PROVIDER_LABELS: Record<AgentProvider, string> = {
   claude: "Claude",
@@ -23,13 +20,6 @@ const PROVIDER_LABELS: Record<AgentProvider, string> = {
   grok: "Grok",
   antigravity: "Antigravity",
   pi: "Pi",
-}
-
-function formatInstallCount(count: number) {
-  if (!count || count <= 0) return "0 installs"
-  if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(1).replace(/\.0$/, "")}M installs`
-  if (count >= 1_000) return `${(count / 1_000).toFixed(1).replace(/\.0$/, "")}K installs`
-  return `${count} install${count === 1 ? "" : "s"}`
 }
 
 /** Raw harness icons for the providers that can invoke this skill (root-attributed). */
@@ -77,7 +67,6 @@ function GlobalSkillCard({
   onRevealInFinder: (skillPath: string) => void
 }) {
   const cardRef = useRef<HTMLDivElement>(null)
-  const href = skill.source ? `https://skills.sh/${skill.source}/${skill.name}` : null
   const description = skill.description || skill.source || skill.paths[0] || ""
 
   // Same trick as the widget rows' kebab: the "..." button synthesizes a contextmenu
@@ -138,16 +127,6 @@ function GlobalSkillCard({
             </span>
           </ContextMenuItem>
         ))}
-        {href ? (
-          <ContextMenuItem
-            onSelect={() => {
-              window.open(href, "_blank", "noreferrer")
-            }}
-          >
-            <ExternalLink className="h-3.5 w-3.5" />
-            <span className="text-xs font-medium">View on skills.sh</span>
-          </ContextMenuItem>
-        ) : null}
         {skill.source ? (
           <ContextMenuItem
             disabled={uninstalling}
@@ -161,53 +140,6 @@ function GlobalSkillCard({
       </ContextMenuContent>
     </ContextMenu>
   )
-}
-
-function SkillResultCard({
-  skill,
-  installing,
-  installed,
-  message,
-  onInstall,
-}: {
-  skill: SkillSearchResult
-  installing: boolean
-  installed: boolean
-  message?: string
-  onInstall: () => void
-}) {
-  return (
-    <div className="flex min-w-0 items-center justify-between gap-4 px-4 py-2.5">
-      <div className="min-w-0 flex-1">
-        <div className="truncate text-sm font-medium text-foreground">{skill.name}</div>
-        <div className="mt-0.5 truncate text-[13px] leading-5 text-muted-foreground">{skill.source} · {formatInstallCount(skill.installs)}</div>
-        {installed && message ? <div className="mt-0.5 truncate text-xs text-emerald-500">{message}</div> : null}
-      </div>
-      <div className="flex shrink-0 items-center gap-2">
-        <a
-          href={`https://skills.sh/${skill.id}`}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={`View ${skill.name} on skills.sh`}
-          className="touch-manipulation inline-flex h-7 w-7 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <ExternalLink className="h-4 w-4" />
-        </a>
-        <SettingsActionButton
-          disabled={installing || installed}
-          onClick={onInstall}
-          icon={installing ? <Loader2 className="animate-spin" /> : null}
-        >
-          {installed ? "Installed" : installing ? "Installing" : "Get"}
-        </SettingsActionButton>
-      </div>
-    </div>
-  )
-}
-
-/** Labels the installed and skills.sh halves of the card while a search is on. */
-function SkillsSubheader({ children }: { children: ReactNode }) {
-  return <div className="bg-muted/40 px-4 py-1.5 text-xs text-slate-500 dark:text-slate-400">{children}</div>
 }
 
 function SkillsMessageRow({ children, tone }: { children: ReactNode; tone?: "error" }) {
@@ -226,31 +158,21 @@ export function SkillsSection({
   const socket = state.socket
   const connectionStatus = state.connectionStatus
   const [query, setQuery] = useState("")
-  const [results, setResults] = useState<SkillSearchResult[]>([])
-  const [searchLoading, setSearchLoading] = useState(false)
-  const [searchError, setSearchError] = useState<string | null>(null)
   const [installedSkills, setInstalledSkills] = useState<GlobalSkillSummary[]>([])
-  const [installedSkillIds, setInstalledSkillIds] = useState<Set<string>>(() => new Set())
   const [installedLoading, setInstalledLoading] = useState(false)
   const [installedError, setInstalledError] = useState<string | null>(null)
   const [operationError, setOperationError] = useState<string | null>(null)
-  const [installingSkillId, setInstallingSkillId] = useState<string | null>(null)
   const [uninstallingSkillId, setUninstallingSkillId] = useState<string | null>(null)
-  const [installMessages, setInstallMessages] = useState<Record<string, string>>({})
-  // One query does both jobs: it filters what's installed right away and,
-  // from two characters, searches skills.sh for more to add.
   const normalizedFilter = query.trim().toLowerCase()
   const filteredInstalledSkills = normalizedFilter
     ? installedSkills.filter((skill) =>
       [skill.name, skill.description, skill.source].some((field) => field?.toLowerCase().includes(normalizedFilter))
     )
     : installedSkills
-  const searchingRegistry = query.trim().length >= 2
 
   async function loadInstalledSkills() {
     if (connectionStatus !== "connected") {
       setInstalledSkills([])
-      setInstalledSkillIds(new Set())
       setInstalledError(null)
       setInstalledLoading(false)
       return
@@ -261,10 +183,8 @@ export function SkillsSection({
       setInstalledError(null)
       const snapshot = await socket.command<GlobalSkillsSnapshot>({ type: "skills.listGlobal" })
       setInstalledSkills(snapshot.skills)
-      setInstalledSkillIds(new Set(snapshot.skills.map((skill) => skill.name)))
     } catch (error) {
       setInstalledSkills([])
-      setInstalledSkillIds(new Set())
       setInstalledError(error instanceof Error ? error.message : "Unable to read installed skills.")
     } finally {
       setInstalledLoading(false)
@@ -274,85 +194,6 @@ export function SkillsSection({
   useEffect(() => {
     void loadInstalledSkills()
   }, [connectionStatus, socket])
-
-  useEffect(() => {
-    const normalizedQuery = query.trim()
-    if (normalizedQuery.length < 2) {
-      setResults([])
-      setSearchError(null)
-      setSearchLoading(false)
-      return
-    }
-
-    if (connectionStatus !== "connected") {
-      setResults([])
-      setSearchLoading(false)
-      setSearchError("Backend connection required.")
-      return
-    }
-
-    let cancelled = false
-    setSearchLoading(true)
-    setSearchError(null)
-
-    const timeout = window.setTimeout(() => {
-      void socket.command<SkillSearchSnapshot>({
-        type: "skills.search",
-        query: normalizedQuery,
-        limit: 100,
-      })
-        .then((snapshot) => {
-          if (cancelled) return
-          setResults(snapshot.skills)
-        })
-        .catch((error) => {
-          if (cancelled) return
-          setResults([])
-          setSearchError(error instanceof Error ? error.message : "Unable to search skills.")
-        })
-        .finally(() => {
-          if (cancelled) return
-          setSearchLoading(false)
-        })
-    }, 250)
-
-    return () => {
-      cancelled = true
-      window.clearTimeout(timeout)
-    }
-  }, [connectionStatus, query, socket])
-
-  async function installSkill(skill: SkillSearchResult) {
-    if (connectionStatus !== "connected") {
-      setOperationError("Backend connection required.")
-      return
-    }
-
-    try {
-      setInstallingSkillId(skill.id)
-      setOperationError(null)
-      setInstallMessages((current) => {
-        const next = { ...current }
-        delete next[skill.id]
-        return next
-      })
-      await socket.command<SkillInstallResult>({
-        type: "skills.install",
-        source: skill.source,
-        skillId: skill.skillId,
-      })
-      setInstalledSkillIds((current) => new Set(current).add(skill.skillId))
-      setInstallMessages((current) => ({
-        ...current,
-        [skill.id]: "Installed globally",
-      }))
-      void loadInstalledSkills()
-    } catch (error) {
-      setOperationError(error instanceof Error ? error.message : "Install failed.")
-    } finally {
-      setInstallingSkillId(null)
-    }
-  }
 
   function revealSkillInFinder(skillPath: string) {
     if (connectionStatus !== "connected") {
@@ -384,20 +225,6 @@ export function SkillsSection({
         skillId: skill.name,
       })
       setInstalledSkills((current) => current.filter((installedSkill) => installedSkill.name !== skill.name))
-      setInstalledSkillIds((current) => {
-        const next = new Set(current)
-        next.delete(skill.name)
-        return next
-      })
-      setInstallMessages((current) => {
-        const next = { ...current }
-        for (const key of Object.keys(next)) {
-          if (key.endsWith(`/${skill.name}`) || key === skill.name) {
-            delete next[key]
-          }
-        }
-        return next
-      })
       void loadInstalledSkills()
     } catch (error) {
       setOperationError(error instanceof Error ? error.message : "Uninstall failed.")
@@ -417,20 +244,20 @@ export function SkillsSection({
           <input
             type="text"
             role="searchbox"
-            aria-label="Filter installed skills or search skills.sh"
+            aria-label="Filter installed skills"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === "Escape") setQuery("")
             }}
             placeholder={installedSkills.length > 0
-              ? `Filter ${installedSkills.length} installed, or add from skills.sh`
-              : "Add skills from skills.sh"}
+              ? `Filter ${installedSkills.length} installed`
+              : "Filter installed skills"}
             spellCheck={false}
             autoComplete="off"
             className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
           />
-          {searchLoading || installedLoading ? <Loader2 className="h-4 w-4 shrink-0 animate-spin text-muted-foreground" /> : null}
+          {installedLoading ? <Loader2 className="h-4 w-4 shrink-0 animate-spin text-muted-foreground" /> : null}
           {query ? (
             <button
               type="button"
@@ -445,7 +272,6 @@ export function SkillsSection({
 
         {installedError ? <SkillsMessageRow tone="error">{installedError}</SkillsMessageRow> : null}
 
-        {searchingRegistry ? <SkillsSubheader>Installed</SkillsSubheader> : null}
         {filteredInstalledSkills.map((skill) => (
           <GlobalSkillCard
             key={skill.name}
@@ -458,29 +284,9 @@ export function SkillsSection({
         {!installedLoading && !installedError && filteredInstalledSkills.length === 0 ? (
           <SkillsMessageRow>
             {installedSkills.length === 0
-              ? "No global skills installed yet. Search above to add one."
+              ? "No global skills installed yet."
               : `No installed skills match “${query.trim()}”.`}
           </SkillsMessageRow>
-        ) : null}
-
-        {searchingRegistry ? (
-          <>
-            <SkillsSubheader>From skills.sh</SkillsSubheader>
-            {searchError ? <SkillsMessageRow tone="error">{searchError}</SkillsMessageRow> : null}
-            {results.map((skill) => (
-              <SkillResultCard
-                key={skill.id}
-                skill={skill}
-                installing={installingSkillId === skill.id}
-                installed={installedSkillIds.has(skill.skillId)}
-                message={installMessages[skill.id]}
-                onInstall={() => { void installSkill(skill) }}
-              />
-            ))}
-            {!searchLoading && !searchError && results.length === 0 ? (
-              <SkillsMessageRow>No skills found on skills.sh.</SkillsMessageRow>
-            ) : null}
-          </>
         ) : null}
       </div>
     </div>
