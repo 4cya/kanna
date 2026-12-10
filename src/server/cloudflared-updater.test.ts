@@ -19,7 +19,6 @@ import {
   startCloudflaredBackgroundUpdate,
   type CloudflaredUpdaterDeps,
 } from "./cloudflared-updater"
-import { UpdateManager } from "./update-manager"
 
 // The fake "binaries" here are text files holding what `--version` would
 // print, and runVersionCommand reads them back. Downloads write such a file.
@@ -382,43 +381,5 @@ describe("the updater never holds up an update check", () => {
 
     expect(await pending).toMatchObject({ kind: "installed" })
     expect(slow.finished()).toBe(true)
-  })
-
-  test("UpdateManager's check resolves while the cloudflared download is still running", async () => {
-    writeFileSync(bin, versionOutput("2026.10.3"))
-    const slow = slowDownload(400)
-    const { deps } = fakeDeps({ download: slow.download })
-    let background: Promise<unknown> | null = null
-    const manager = new UpdateManager({
-      currentVersion: "0.84.0",
-      fetchLatestVersion: async () => "0.84.0",
-      installVersion: () => ({ ok: true, errorCode: null, userTitle: null, userMessage: null }),
-      onCheck: () => {
-        background = startCloudflaredBackgroundUpdate(bin, { deps })
-      },
-    })
-
-    const startedAt = performance.now()
-    const snapshot = await manager.checkForUpdates({ force: true })
-    expect(performance.now() - startedAt).toBeLessThan(200)
-    expect(snapshot.status).toBe("up_to_date")
-    expect(background).not.toBeNull()
-    expect(slow.finished()).toBe(false)
-
-    await background
-    expect(slow.finished()).toBe(true)
-    expect(readFileSync(bin, "utf8")).toBe(versionOutput("2026.10.4"))
-  })
-
-  test("an updater that throws synchronously doesn't break the check", async () => {
-    const manager = new UpdateManager({
-      currentVersion: "0.84.0",
-      fetchLatestVersion: async () => "0.85.0",
-      installVersion: () => ({ ok: true, errorCode: null, userTitle: null, userMessage: null }),
-      onCheck: () => {
-        throw new Error("boom")
-      },
-    })
-    expect((await manager.checkForUpdates({ force: true })).status).toBe("available")
   })
 })

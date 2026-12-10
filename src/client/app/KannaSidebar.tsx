@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type CSSProperties } from "react"
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react"
 import { ArrowLeft, ArrowRight, ChevronLeft, Flower, House, Loader2, PanelLeft, Search, Plus, Settings, Settings2, SquarePen, Terminal } from "lucide-react"
 import { useLocation, useNavigate, useNavigationType } from "react-router-dom"
 import { OPEN_LAYER_SELECTOR, useEdgePeek } from "./useEdgePeek"
@@ -28,8 +28,7 @@ import { getResolvedKeybindings } from "../lib/keybindings"
 import { useIsStandalone } from "../hooks/useIsStandalone"
 import { useHasFinePointer } from "../lib/pointer"
 import { isMacApp } from "../lib/macApp"
-import type { ChatPreview, ChatTouchedFilesResult, KeybindingsSnapshot, SidebarChatRow, UpdateSnapshot } from "../../shared/types"
-import { isNightlyVersion } from "../../shared/types"
+import type { ChatPreview, ChatTouchedFilesResult, KeybindingsSnapshot, SidebarChatRow } from "../../shared/types"
 import type { SocketStatus } from "./socket"
 import type { ConnectionHealth } from "./connectionHealth"
 import {
@@ -117,51 +116,6 @@ interface KannaSidebarProps {
   /** Pins or unpins a project in the Channels view. */
   onSetProjectPinned: (projectId: string, pinned: boolean) => void
   editorLabel: string
-  updateSnapshot: UpdateSnapshot | null
-  onOpenChangelog: () => void
-}
-
-/**
- * The word in the header's DEV / NIGHTLY / UPDATE pills. Caps sit above the
- * middle of a line box, and tracking adds space after the last letter too, so
- * the box is trimmed to the cap height and the trailing tracking taken back:
- * centered both ways in the pill's fixed height.
- */
-const PILL_WORD = "block leading-none -mr-[0.05em] [text-box:trim-both_cap_alphabetic]"
-
-const VERSION_PILL_TONES = {
-  dev: "border-border bg-muted text-muted-foreground",
-  update: "bg-logo/20 border-logo/20 text-logo hover:bg-logo hover:text-foreground",
-  nightly: "bg-blue-500/15 border-blue-500/25 text-blue-600 hover:bg-blue-500 hover:text-white hover:border-blue-500 dark:text-blue-400 dark:hover:text-white",
-} as const
-
-/** The DEV / UPDATE / NIGHTLY pill: one shape, the tone sets text and color. */
-function VersionPill({ tone, label, busy, ...props }: {
-  tone: keyof typeof VERSION_PILL_TONES
-  label: string
-  busy?: boolean
-} & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children">) {
-  const className = cn(
-    "inline-flex h-5 shrink-0 items-center justify-center whitespace-nowrap rounded-full border px-2 text-[11px] font-bold uppercase tracking-wider transition-colors",
-    VERSION_PILL_TONES[tone]
-  )
-  const content = (
-    <>
-      {busy ? <Loader2 className="mr-1.5 h-3 w-3 animate-spin" /> : null}
-      <span className={PILL_WORD}>{label}</span>
-    </>
-  )
-  // Without an action it is a label, not a button.
-  if (!props.onClick) return <span className={className} title={props.title}>{content}</span>
-  return (
-    <button
-      type="button"
-      {...props}
-      className={cn(className, "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background disabled:pointer-events-none")}
-    >
-      {content}
-    </button>
-  )
 }
 
 function useMediaQuery(query: string) {
@@ -358,8 +312,6 @@ function KannaSidebarImpl({
   onReorderProjectGroups,
   onSetProjectPinned,
   editorLabel,
-  updateSnapshot,
-  onOpenChangelog,
 }: KannaSidebarProps) {
   // The one place that wants the whole snapshot. Selected here rather than
   // passed down so a sidebar push re-renders this component and nothing above
@@ -894,34 +846,6 @@ function KannaSidebarImpl({
     ? "Disconnected"
     : isStatusSettled ? "Connected" : connectionHealth === "reconnecting" ? "Reconnecting" : "Connecting"
   const statusDotClass = isConnectionLost ? "bg-amber-500" : "bg-emerald-500"
-  const showNightlyUpdate = isNightlyVersion(updateSnapshot?.currentVersion ?? "")
-    && updateSnapshot?.nightly?.status === "available"
-  const showUpdateButton = showNightlyUpdate || updateSnapshot?.updateAvailable === true
-  const showDevBadge = updateSnapshot
-    ? updateSnapshot.latestVersion === `${updateSnapshot.currentVersion}-dev`
-    : false
-  const isUpdating = updateSnapshot?.status === "updating" || updateSnapshot?.status === "restart_pending"
-  const versionBadge = showDevBadge ? (
-    <VersionPill tone="dev" label="Dev" title="Development build" />
-  ) : showNightlyUpdate ? (
-    <VersionPill
-      tone="nightly"
-      label="Nightly"
-      busy={isUpdating}
-      disabled={isUpdating}
-      onClick={() => navigate("/settings/labs#nightlyBuilds")}
-      title="New nightly available. Open Labs to build latest main."
-    />
-  ) : showUpdateButton ? (
-    <VersionPill
-      tone="update"
-      label="Update"
-      busy={isUpdating}
-      disabled={isUpdating}
-      onClick={onOpenChangelog}
-      title={updateSnapshot?.latestVersion ? `Update to ${updateSnapshot.latestVersion}` : "Update Kanna"}
-    />
-  ) : null
 
   return (
     // Scanned by sweeping the pointer down the list; see StillTooltips.
@@ -1119,8 +1043,6 @@ function KannaSidebarImpl({
                 <House className="h-5 w-5" />
               </Button>
             ) : null}
-            {/* The app shows it beside the logo instead (below). */}
-            <div className="hidden md:flex mr-1 mac-app:md:hidden">{versionBadge}</div>
             {newSidebarEnabled ? (
               <Button
                 variant="ghost"
@@ -1187,7 +1109,6 @@ function KannaSidebarImpl({
                 <span className="font-logo text-base uppercase text-slate-600 dark:text-slate-100">{APP_NAME}</span>
               </button>
               )}
-              <div className="flex mr-1">{versionBadge}</div>
             </div>
             {newSidebarEnabled ? (
               <div className="flex flex-col gap-[1px] pb-2 mac-app:md:pb-0">

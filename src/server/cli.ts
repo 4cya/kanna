@@ -1,22 +1,10 @@
 import process from "node:process"
 import { bin as cloudflaredBin } from "cloudflared"
 import { LOG_PREFIX } from "../shared/branding"
-import {
-  fetchLatestPackageVersion,
-  installPackageVersion,
-  openUrl,
-  runCli,
-} from "./cli-runtime"
-import { CLI_STARTUP_UPDATE_RESTART_EXIT_CODE, CLI_UI_UPDATE_RESTART_EXIT_CODE } from "./restart"
-import { installNightlyBuild } from "./nightly"
+import { openUrl, runCli } from "./cli-runtime"
 import { startKannaServer } from "./server"
 import { startCloudflaredBackgroundUpdate } from "./cloudflared-updater"
 import { exitWithParent, openInMacApp } from "./mac-app"
-
-// This fork never checks for or installs upstream releases. The library-level
-// check stays for upstream compatibility, but every real entry point defaults
-// it off before `runCli` runs.
-process.env.KANNA_DISABLE_SELF_UPDATE ??= "1"
 
 // Read version from package.json at the package root
 const pkg = await Bun.file(new URL("../../package.json", import.meta.url)).json()
@@ -34,9 +22,6 @@ const result = await runCli(argv, {
   version: VERSION,
   bunVersion: Bun.version,
   startServer: startKannaServer,
-  fetchLatestVersion: fetchLatestPackageVersion,
-  installVersion: installPackageVersion,
-  installNightly: () => installNightlyBuild({ log: console.log }),
   startCloudflaredUpdate: () => {
     void startCloudflaredBackgroundUpdate(cloudflaredBin, {
       deps: {
@@ -55,13 +40,9 @@ if (result.kind === "exited") {
   process.exit(result.code)
 }
 
-if (result.kind === "restarting") {
-  process.exit(result.reason === "startup_update" ? CLI_STARTUP_UPDATE_RESTART_EXIT_CODE : CLI_UI_UPDATE_RESTART_EXIT_CODE)
-}
-
-const exitAction = await new Promise<"ui_restart" | "exit">((resolve) => {
+await new Promise<void>((resolve) => {
   const shutdown = () => {
-    resolve("exit")
+    resolve()
   }
 
   process.once("SIGINT", shutdown)
@@ -72,7 +53,4 @@ const exitAction = await new Promise<"ui_restart" | "exit">((resolve) => {
 })
 
 await result.stop()
-if (exitAction === "ui_restart") {
-  console.log(`${LOG_PREFIX} current process stopped, handing restart back to supervisor`)
-}
-process.exit(exitAction === "ui_restart" ? CLI_UI_UPDATE_RESTART_EXIT_CODE : 0)
+process.exit(0)

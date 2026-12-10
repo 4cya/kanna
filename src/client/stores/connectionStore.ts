@@ -115,8 +115,7 @@ export const useConnectionStore = create<ConnectionState>()((set, get) => ({
       })
       return
     }
-    // Signed out: back to the page's own detection (MachineSwitcher reloads
-    // on "unknown").
+    // Signed out: back to the page's own detection.
     if (get().fromMacApp) {
       set({ mode: "unknown", machines: [], thisMachine: null, showingMachine: null, fromMacApp: false })
     }

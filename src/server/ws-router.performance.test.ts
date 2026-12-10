@@ -20,7 +20,7 @@ test("stream updates read only the new tail and release subscription maps", asyn
     diffStore: {}, worktreeProbe: {}, terminals: { onEvent: onChange },
     keybindings: { onChange }, appSettings: { onChange, getSnapshot: () => ({ transcript: { windowAssistantMessages: 5 } }) },
     llmProvider: {}, refreshDiscovery: async () => [], getDiscoveredProjects: () => [],
-    machineDisplayName: "test", updateManager: null,
+    machineDisplayName: "test",
   } as never)
   const data: ClientState = { subscriptions: new Map(), snapshotSignatures: new Map() }
   const sent: Array<{ type: string; snapshot?: { data: ChatSnapshot } }> = []

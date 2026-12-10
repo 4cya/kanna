@@ -16,7 +16,6 @@ import type {
   SidebarData,
   StandaloneTranscriptAttachmentMode,
   StandaloneTranscriptExportResult,
-  UpdateSnapshot,
   UsageLimitsSnapshot,
   EditorPreset,
   TerminalPreset,
@@ -58,7 +57,6 @@ export type SubscriptionTopic =
     patches?: boolean
   }
   | { type: "local-projects" }
-  | { type: "update" }
   | { type: "keybindings" }
   | { type: "app-settings" }
   | { type: "usage-limits" }
@@ -160,10 +158,6 @@ export type ClientCommand =
   | { type: "browser.unexposeLocalHttpServer"; port: number }
   | { type: "project.readQuickActions"; projectId: string }
   | { type: "project.writeQuickActions"; projectId: string; quickActions: ProjectQuickAction[] }
-  | { type: "update.check"; force?: boolean }
-  | { type: "update.install" }
-  | { type: "update.installNightly" }
-  | { type: "update.installStable" }
   | { type: "settings.readKeybindings" }
   | { type: "settings.writeKeybindings"; bindings: KeybindingsSnapshot["bindings"] }
   | { type: "settings.readAppSettings" }
@@ -408,7 +402,6 @@ export type ServerSnapshot =
   | { type: "sidebar"; data: SidebarData }
   | { type: "sidebar-patch"; data: SidebarPatch }
   | { type: "local-projects"; data: LocalProjectsSnapshot }
-  | { type: "update"; data: UpdateSnapshot }
   | { type: "keybindings"; data: KeybindingsSnapshot }
   | { type: "app-settings"; data: AppSettingsSnapshot }
   | { type: "usage-limits"; data: UsageLimitsSnapshot }

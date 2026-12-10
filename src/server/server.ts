@@ -51,8 +51,6 @@ import { getMachineDisplayName, getMachineHostNames } from "./machine-name"
 import { checkRequest, createHostAllowlist, createRefusalLog, isLoopbackBind, parseAllowedHostsFile, refusalResponse } from "./request-guard"
 import { PortTunnelManager } from "./port-tunnels"
 import { TerminalManager } from "./terminal-manager"
-import type { UpdateInstallAttemptResult } from "./cli-runtime"
-import type { NightlyInstallResult } from "./nightly"
 import { createWsRouter, type ClientState } from "./ws-router"
 import { instanceFingerprint } from "./instance"
 import { deleteProjectUpload, inferAttachmentContentType, inferProjectFileContentType, persistProjectUpload } from "./uploads"
@@ -177,14 +175,6 @@ export interface StartKannaServerOptions {
   /** The built web client. Defaults to `dist/client`; tests point it at a fixture. */
   clientDistDir?: string
   onMigrationProgress?: (message: string) => void
-  update?: {
-    version: string
-    fetchLatestVersion: (packageName: string) => Promise<string>
-    installVersion: (packageName: string, version: string) => UpdateInstallAttemptResult
-    installNightly?: () => Promise<NightlyInstallResult>
-    /** Fire-and-forget cloudflared update, run next to each update check. */
-    checkCloudflared?: () => void
-  }
 }
 
 export async function startKannaServer(options: StartKannaServerOptions = {}) {
@@ -213,7 +203,7 @@ export async function startKannaServer(options: StartKannaServerOptions = {}) {
     ],
   })
   const logRefusal = createRefusalLog((message) => console.warn(`${LOG_PREFIX} ${message}`))
-  const diagnostics = new PerformanceLog(options.dataDir ?? getDataDir(homedir()), undefined, options.update?.version)
+  const diagnostics = new PerformanceLog(options.dataDir ?? getDataDir(homedir()), undefined)
   const store = new EventStore(options.dataDir, diagnostics)
   const diffStore = new DiffStore(store.dataDir)
   const machineDisplayName = getMachineDisplayName()
@@ -303,8 +293,6 @@ export async function startKannaServer(options: StartKannaServerOptions = {}) {
   await keybindings.initialize()
   // This fork never reports to the upstream analytics endpoint.
   const analytics = NoopAnalyticsReporter
-  // This fork never checks for or installs upstream releases.
-  const updateManager = null
   const codexManager = machine.codexManager ?? new CodexAppServerManager()
   // `kanna <tool>` in an agent's shell reaches its chat's tools here.
   const toolGateway = createKannaToolGateway({ isLive: (chatId) => Boolean(store.getChat(chatId)) })
@@ -428,7 +416,6 @@ export async function startKannaServer(options: StartKannaServerOptions = {}) {
     },
     getDiscoveredProjects: () => discoveredProjects,
     machineDisplayName,
-    updateManager,
     providerAuth,
   })
   // Overlay the account's live model lists on the cached or static catalog
@@ -890,16 +877,6 @@ export async function startKannaServer(options: StartKannaServerOptions = {}) {
     }
   }
 
-  analytics.trackLaunch({
-    port: actualPort,
-    host: hostname,
-    openBrowser: options.openBrowser ?? true,
-    share: options.share ?? false,
-    password: options.password ?? null,
-    strictPort,
-    cloud: Boolean(options.cloud),
-  })
-
   diagnostics.start(() => ({
     ...store.getResourceCounts(),
     ...router.getResourceCounts(),
@@ -940,7 +917,6 @@ export async function startKannaServer(options: StartKannaServerOptions = {}) {
     port: actualPort,
     store,
     diffStore,
-    updateManager,
     analytics,
     stop: shutdown,
     /** A share tunnel's public hostname, known only once the tunnel is up. */

@@ -9,8 +9,8 @@ import { SETTINGS_INSET_X_CLASS, SettingsActionButton, SettingsGroup, SettingsPl
 
 /**
  * Settings › Kanna Cloud: the sidebar's "Setup Kanna Cloud" row, for people
- * who dismissed it. Same pairing session and panel as the sidebar dialog
- * (MachineSwitcher), and the same rule for who gets it: only a machine
+ * who dismissed it. Same pairing session and panel as the sidebar dialog,
+ * and the same rule for who gets it: only a machine
  * running locally pairs; one already viewed through Kanna Cloud is paired.
  */
 export function CloudSection() {

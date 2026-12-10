@@ -333,9 +333,6 @@ function KannaLayout() {
     void state.socket.command({ type: "project.setPinned", projectId, pinned }).catch(() => {})
   }, [state.socket])
   useMigrateChannelPins(state.socket, state.sidebarReady)
-  const handleOpenChangelog = useCallback(() => {
-    navigate("/settings/changelog")
-  }, [navigate])
   // Rendered inline rather than through a `useMemo`: `KannaSidebar` is memoized
   // and every prop below is now stable, so React skips it on its own. The memo
   // wrapper used to be defeated anyway — its dep list named the sidebar
@@ -373,8 +370,6 @@ function KannaLayout() {
       onReorderProjectGroups={handleSidebarReorderProjectGroups}
       onSetProjectPinned={handleSetProjectPinned}
       editorLabel={state.editorLabel}
-      updateSnapshot={state.updateSnapshot}
-      onOpenChangelog={handleOpenChangelog}
     />
   )
 

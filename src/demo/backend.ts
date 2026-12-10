@@ -1,4 +1,3 @@
-import { version as KANNA_VERSION } from "../../package.json"
 import { getDefaultEditorCommandTemplate } from "../shared/editor-presets"
 import type {
   ClientCommand,
@@ -37,7 +36,6 @@ import {
   type SidebarChatRow,
   type SidebarData,
   type TranscriptEntry,
-  type UpdateSnapshot,
 } from "../shared/types"
 import { createUnifiedPatch } from "./patch"
 import {
@@ -608,8 +606,6 @@ export class DemoBackend {
         return { providers: [] }
       case "auth.refresh":
         return createProviderAuth()
-      case "update.check":
-        return createUpdate(this.clock.now())
 
       case "browser.listLocalHttpServers":
         return []
@@ -803,8 +799,6 @@ export class DemoBackend {
         return { type: "app-settings", data: this.appSettings }
       case "keybindings":
         return { type: "keybindings", data: createKeybindings() }
-      case "update":
-        return { type: "update", data: createUpdate(this.clock.now()) }
       case "provider-auth":
         return { type: "provider-auth", data: createProviderAuth() }
       case "usage-limits":
@@ -950,19 +944,6 @@ export function createDemoAppSettings(theme: AppThemePreference): AppSettingsSna
 
 function createKeybindings(): KeybindingsSnapshot {
   return { bindings: DEFAULT_KEYBINDINGS, warning: null, filePathDisplay: "~/.kanna/keybindings.json" }
-}
-
-function createUpdate(now: number): UpdateSnapshot {
-  return {
-    currentVersion: KANNA_VERSION,
-    latestVersion: KANNA_VERSION,
-    status: "up_to_date",
-    updateAvailable: false,
-    lastCheckedAt: now,
-    error: null,
-    installAction: "restart",
-    reloadRequestedAt: null,
-  }
 }
 
 function createProviderAuth(): ProviderAuthSnapshot {

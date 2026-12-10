@@ -1453,7 +1453,6 @@ describe("AgentCoordinator claude integration", () => {
         track: (eventName: string) => {
           analyticsEvents.push(eventName)
         },
-        trackLaunch: () => {},
       },
       onStateChange: () => {},
       startClaudeSession: async () => ({

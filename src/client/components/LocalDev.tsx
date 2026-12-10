@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { useSearchParams } from "react-router-dom"
-import { ChevronRight, Cloud, ExternalLink, Flower, LaptopMinimal, Loader2, Settings2, Terminal, X } from "lucide-react"
+import { ChevronRight, Cloud, Flower, LaptopMinimal, Loader2, Terminal, X } from "lucide-react"
 import { APP_NAME, getCliInvocation, SDK_CLIENT_APP } from "../../shared/branding"
 import type { CloudMachineSummary } from "../../shared/cloud-api"
 import { DEV_CLIENT_PORT, PROD_SERVER_PORT } from "../../shared/ports"
-import { FLEET_URL } from "../app/MachineSwitcher"
 import { SETTINGS_LIST_CARD_CLASS } from "../app/settings/shared"
 import type { SocketStatus } from "../app/socket"
 import { isMacApp, isOnThisMac, postToMacApp } from "../lib/macApp"
@@ -180,7 +179,7 @@ const FLEET_ROW_CLASS = "flex w-full items-center gap-2.5 px-3 py-2.5 text-left 
  * The account's other machines, so an offline one isn't a dead end. Every
  * row opens its machine, as Launch does on the Fleet page: an offline one
  * lands on this same page for that machine, which is still the right place.
- * Kanna for Mac switches machines itself (MachineSwitcher) and blocks plain
+ * Kanna for Mac switches machines itself and blocks plain
  * links to other origins, so there the rows ask the app.
  */
 function FleetCard({ machines, fromMacApp }: { machines: CloudMachineSummary[]; fromMacApp: boolean }) {
@@ -229,16 +228,6 @@ function FleetCard({ machines, fromMacApp }: { machines: CloudMachineSummary[]; 
           </a>
         )
       })}
-      <button
-        type="button"
-        onClick={() => window.open(FLEET_URL, "_blank", "noopener")}
-        className={cn(FLEET_ROW_CLASS, "text-sm text-muted-foreground hover:text-foreground")}
-      >
-        <Settings2 className="size-4 shrink-0" />
-        <span className="flex-1">Manage Fleet</span>
-        {/* Says it leaves the app, where the machine rows' chevrons are. */}
-        <ExternalLink className="size-3.5 shrink-0 opacity-60" />
-      </button>
     </div>
   )
 }

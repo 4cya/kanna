@@ -59,7 +59,6 @@ async function firstSocketSnapshot(deps: ReturnType<typeof createDeps>) {
     refreshDiscovery: async () => [],
     getDiscoveredProjects: () => [],
     machineDisplayName: "Local Machine",
-    updateManager: null,
   })
   router.handleOpen(ws as never)
   await router.handleMessage(ws as never, JSON.stringify({ v: 1, type: "subscribe", id: "sub", topic: { type: "chat", chatId: "chat-1" } }))
