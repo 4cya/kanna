@@ -258,6 +258,8 @@ export type ClientCommand =
   | { type: "chat.getReadAnchor"; chatId: string }
   /** The hover card's prompt and reply text; see `ChatPreview`. */
   | { type: "chat.getPreview"; chatId: string }
+  /** Session identifiers for Copy Session ID; see `ChatInfoSnapshot`. */
+  | { type: "chat.getInfo"; chatId: string }
   /**
    * Fetch one entry's raw provider payload. Snapshots omit `debugRaw` because
    * it duplicates `content` and dominates the transcript payload, so the raw

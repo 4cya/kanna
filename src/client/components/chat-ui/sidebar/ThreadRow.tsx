@@ -300,6 +300,7 @@ export function ThreadRowMenu({
       onRestore={archived ? () => onRestoreChat(thread.row.chatId) : undefined}
       onRename={() => onRenameChat(thread.row)}
       onShare={() => onShareChat(thread.row.chatId)}
+      onCopySessionId={commands ? () => commands.copySessionId(thread.row.chatId) : undefined}
       onCopyPath={() => onCopyPath(thread.row.localPath)}
       onOpenInFinder={() => onOpenExternalPath("open_finder", thread.row.localPath)}
       onOpenInEditor={() => onOpenExternalPath("open_editor", thread.row.localPath)}

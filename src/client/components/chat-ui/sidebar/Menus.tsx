@@ -153,6 +153,7 @@ export function ChatRowMenu({
   onNewChat,
   onRename,
   onShare,
+  onCopySessionId,
   onCopyPath,
   onOpenInFinder,
   onOpenInEditor,
@@ -186,6 +187,8 @@ export function ChatRowMenu({
   onNewChat: () => void
   onRename: () => void
   onShare: () => void
+  /** Copies this chat's provider session id. Hidden where no handler is given. */
+  onCopySessionId?: () => void
   onCopyPath: () => void
   onOpenInFinder: () => void
   onOpenInEditor: () => void
@@ -292,6 +295,17 @@ export function ChatRowMenu({
             <UserRoundPlus className="h-3.5 w-3.5" />
             <span className="text-xs font-medium">Share</span>
           </ContextMenuItem>
+          {onCopySessionId ? (
+            <ContextMenuItem
+              onSelect={(event) => {
+                event.preventDefault()
+                onCopySessionId()
+              }}
+            >
+              <Copy className="h-3.5 w-3.5" />
+              <span className="text-xs font-medium">Copy Session ID</span>
+            </ContextMenuItem>
+          ) : null}
           <ContextMenuItem
             disabled={!canFork}
             onSelect={(event) => {

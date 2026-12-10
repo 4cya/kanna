@@ -38,6 +38,7 @@ import type {
   LlmProviderValidationResult,
   UsageLimitsSnapshot,
   ChatPreview,
+  ChatInfoSnapshot,
   WaitingOn,
 } from "../shared/types"
 
@@ -1772,6 +1773,25 @@ export function createWsRouter({
         }
         case "chat.getReadAnchor": {
           const result = store.getChatReadAnchor(command.chatId)
+          send(ws, { v: PROTOCOL_VERSION, type: "ack", id, result })
+          return
+        }
+        case "chat.getInfo": {
+          const chat = store.getChat(command.chatId)
+          if (!chat) throw new Error("Chat not found")
+          const project = store.getProject(chat.projectId)
+          if (!project) throw new Error("Project not found")
+          const result: ChatInfoSnapshot = {
+            chatId: chat.id,
+            projectId: project.id,
+            projectTitle: project.title,
+            localPath: project.localPath,
+            title: chat.title,
+            provider: chat.provider,
+            model: chat.lastModel ?? null,
+            sessionToken: chat.sessionToken,
+            createdAt: chat.createdAt,
+          }
           send(ws, { v: PROTOCOL_VERSION, type: "ack", id, result })
           return
         }

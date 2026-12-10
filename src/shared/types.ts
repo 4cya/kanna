@@ -2861,6 +2861,20 @@ export interface ChatForkOrigin {
   entryCount: number
 }
 
+export interface ChatInfoSnapshot {
+  chatId: string
+  projectId: string
+  projectTitle: string
+  localPath: string
+  title: string
+  provider: AgentProvider | null
+  /** Model id the chat's most recent turn ran with. */
+  model: string | null
+  /** The provider's resumable session id. Null before the first turn. */
+  sessionToken: string | null
+  createdAt: number
+}
+
 export interface ChatSnapshot {
   runtime: ChatRuntime
   queuedMessages: QueuedChatMessage[]

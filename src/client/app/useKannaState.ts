@@ -205,6 +205,7 @@ export interface KannaState {
   sidebarReady: boolean
   localProjectsReady: boolean
   commandError: string | null
+  setCommandError: (message: string | null) => void
   startingLocalPath: string | null
   sidebarCollapsed: boolean
   messages: ReturnType<typeof processTranscriptMessages>
@@ -1359,6 +1360,7 @@ export function useKannaState(activeChatId: string | null): KannaState {
     sidebarReady,
     localProjectsReady,
     commandError: visibleCommandError(commandError, connectionHealth),
+    setCommandError,
     startingLocalPath,
     sidebarCollapsed,
     messages,

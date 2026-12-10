@@ -15,7 +15,8 @@ import type { ChatBrowserNotificationPreference, ChatSoundPreference } from "../
 import { shouldShowChatBrowserNotification, showChatBrowserNotification } from "../lib/chatBrowserNotifications"
 import { getSetupLaunchAction, useProviderAuthStore } from "../stores/providerAuthStore"
 import { SetupWizard } from "../components/auth/SetupWizard"
-import type { ChatPreview, ChatTouchedFilesResult, ProviderAuthSnapshot } from "../../shared/types"
+import type { ChatInfoSnapshot, ChatPreview, ChatTouchedFilesResult, ProviderAuthSnapshot } from "../../shared/types"
+import { copyTextToClipboard } from "../lib/clipboard"
 import { playChatNotificationSound, shouldPlayChatSound } from "../lib/chatSounds"
 import { getBrowserWindowTitle, getChatNotificationEvents, getChatSoundBurstCount, type ChatNotificationEvent } from "./chatNotifications"
 import { KannaSidebar } from "./KannaSidebar"
@@ -470,7 +471,18 @@ function KannaLayout() {
         console.warn("[kanna] could not change whether the chat delegates:", error)
       })
     },
-  }), [state.socket])
+    copySessionId: (chatId) => {
+      void state.socket.command<ChatInfoSnapshot>({ type: "chat.getInfo", chatId })
+        .then(async (info) => {
+          if (!info.sessionToken) throw new Error("This chat has no session yet.")
+          if (!(await copyTextToClipboard(info.sessionToken))) throw new Error("Clipboard is not available.")
+          state.setCommandError(null)
+        })
+        .catch((error) => {
+          state.setCommandError(error instanceof Error ? error.message : String(error))
+        })
+    },
+  }), [state.socket, state.setCommandError])
 
   return (
     <ChatMenuCommandsProvider value={chatMenuCommands}>

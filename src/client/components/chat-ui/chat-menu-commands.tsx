@@ -13,6 +13,8 @@ import { createContext, useContext } from "react"
 export interface ChatMenuCommands {
   /** Makes the chat a delegator, or an ordinary chat again. Takes effect on its next turn. */
   setDelegator: (chatId: string, delegator: boolean) => void
+  /** Copies the chat's provider session id to the clipboard. */
+  copySessionId: (chatId: string) => void
 }
 
 const ChatMenuCommandsContext = createContext<ChatMenuCommands | null>(null)
