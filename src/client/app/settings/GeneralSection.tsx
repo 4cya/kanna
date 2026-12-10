@@ -1,13 +1,10 @@
 import { useEffect, useState } from "react"
 import { DownloadCloud } from "lucide-react"
 import { useNavigate } from "react-router-dom"
-import { ANALYTICS_STATIC_EVENT_NAMES, ANALYTICS_STATIC_PROPERTY_NAMES } from "../../../shared/analytics"
 import type { EditorPreset } from "../../../shared/protocol"
 import { DEFAULT_NEW_PROJECTS_DIRECTORY, isNightlyVersion, type PaneVisibilityScope, type SubmitWhileRunning } from "../../../shared/types"
 import { EDITOR_OPTIONS, EditorIcon } from "../../components/editor-icons"
 import { useInstalledEditors } from "../../components/open-external-menu"
-import { Button } from "../../components/ui/button"
-import { Dialog, DialogBody, DialogContent, DialogFooter, DialogTitle } from "../../components/ui/dialog"
 import { Input } from "../../components/ui/input"
 import { Switch } from "../../components/ui/switch"
 import { SelectItem } from "../../components/ui/select"
@@ -120,7 +117,6 @@ export function GeneralSection({
   const transcriptWindow = appSettings?.transcript?.windowAssistantMessages ?? DEFAULT_TRANSCRIPT_WINDOW_ASSISTANT_MESSAGES
   const [transcriptWindowDraft, setTranscriptWindowDraft] = useState(String(transcriptWindow))
   const [appSettingsError, setAppSettingsError] = useState<string | null>(null)
-  const [analyticsDialogOpen, setAnalyticsDialogOpen] = useState(false)
 
   const updateStatusLabel = updateSnapshot?.status === "checking"
     ? "Checking for updates…"
@@ -329,20 +325,10 @@ export function GeneralSection({
     }
   }
 
-  async function handleAnalyticsPreferenceChange(enabled: boolean) {
-    try {
-      setAppSettingsError(null)
-      await handleWriteAppSettings({ analyticsEnabled: enabled })
-    } catch (error) {
-      setAppSettingsError(error instanceof Error ? error.message : "Unable to save analytics settings.")
-    }
-  }
-
   const customEditorPreview = editorCommandDraft
     .replaceAll("{path}", "/Users/me/project/src/App.tsx")
     .replaceAll("{line}", "12")
     .replaceAll("{column}", "1")
-  const analyticsEnabled = appSettings?.analyticsEnabled !== false
 
   const isCheckingForUpdate = updateSnapshot?.status === "checking"
   const isInstallingUpdate = updateSnapshot?.status === "updating" || updateSnapshot?.status === "restart_pending"
@@ -658,79 +644,7 @@ export function GeneralSection({
             </SettingsField>
           </SettingsRow>
         </SettingsGroup>
-
-        <SettingsGroup title="Privacy">
-          <SettingsRow
-            def={SETTINGS_ROWS.anonymousAnalytics}
-            description={(
-              <>
-                <span>
-                  Help improve Kanna with anonymous product analytics. Kanna sends tracked event names plus a small set of event properties like current version, environment, update version info, and launch flags. No message content, prompts, file paths, or provider credentials are sent.
-                </span>
-                <span className="mt-1 block">
-                  Stored in {appSettings?.filePathDisplay ?? "~/.kanna/data/settings.json"}.
-                  {" "}
-                  <button
-                    type="button"
-                    onClick={() => setAnalyticsDialogOpen(true)}
-                    className={SETTINGS_INLINE_ACTION_CLASS}
-                  >
-                    View tracked events
-                  </button>
-                </span>
-                {appSettings?.warning ? (
-                  <span className="mt-1 block">{appSettings.warning}</span>
-                ) : null}
-              </>
-            )}
-          >
-            <Switch
-              checked={analyticsEnabled}
-              onCheckedChange={(checked) => {
-                void handleAnalyticsPreferenceChange(checked)
-              }}
-              aria-label={SETTINGS_ROWS.anonymousAnalytics.title}
-            />
-          </SettingsRow>
-        </SettingsGroup>
       </SettingsGroups>
-      <Dialog open={analyticsDialogOpen} onOpenChange={setAnalyticsDialogOpen}>
-        <DialogContent size="lg">
-          <DialogBody className="space-y-4">
-            <DialogTitle>Tracked Events</DialogTitle>
-            <div className="text-sm text-muted-foreground">
-              Kanna sends these event names plus the limited property keys below, depending on the event type.
-            </div>
-            <div className="max-h-[60vh] overflow-auto rounded-lg border border-border bg-muted/40 p-3">
-              <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                Event Names
-              </div>
-              <ul className="mt-3 space-y-2 text-sm">
-                {ANALYTICS_STATIC_EVENT_NAMES.map((eventName) => (
-                  <li key={eventName} className="font-mono text-foreground">
-                    {eventName}
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-6 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                Property Keys
-              </div>
-              <ul className="mt-3 space-y-2 text-sm">
-                {ANALYTICS_STATIC_PROPERTY_NAMES.map((propertyName) => (
-                  <li key={propertyName} className="font-mono text-foreground">
-                    {propertyName}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </DialogBody>
-          <DialogFooter>
-            <Button variant="secondary" size="sm" onClick={() => setAnalyticsDialogOpen(false)}>
-              Close
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </>
   )
 }

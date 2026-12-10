@@ -23,7 +23,7 @@ import { EventStore } from "./event-store"
 import { AgentCoordinator, type AgentCoordinatorArgs } from "./agent"
 import { createKannaToolGateway } from "./kanna-tool-gateway"
 import { CodexAppServerManager } from "./codex-app-server"
-import { isAnalyticsDisabledByEnv, KannaAnalyticsReporter, NoopAnalyticsReporter } from "./analytics"
+import { NoopAnalyticsReporter } from "./analytics"
 import { AppSettingsManager } from "./app-settings"
 import { refreshInstalledEditors } from "./editor-detection"
 import { refreshInstalledTerminals } from "./terminal-detection"
@@ -303,13 +303,8 @@ export async function startKannaServer(options: StartKannaServerOptions = {}) {
   void refreshInstalledEditors(appSettings)
   void refreshInstalledTerminals(appSettings)
   await keybindings.initialize()
-  const analytics = isAnalyticsDisabledByEnv()
-    ? NoopAnalyticsReporter
-    : new KannaAnalyticsReporter({
-      settings: appSettings,
-      currentVersion: options.update?.version ?? "unknown",
-      environment: runtimeProfile === "dev" ? "dev" : "prod",
-    })
+  // This fork never reports to the upstream analytics endpoint.
+  const analytics = NoopAnalyticsReporter
   const updateManager = options.update
     ? new UpdateManager({
       currentVersion: options.update.version,
