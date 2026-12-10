@@ -3843,10 +3843,10 @@ describe("a chat made a delegator, or an ordinary chat again, mid-conversation",
   test("claude: the system prompt is rendered at each launch, so a resumed session hears a flip", () => {
     // The CLI's default records the first launch's prompt and resends it on
     // every resume; a restart would change nothing.
-    expect(claudeSystemPrompt("claude-opus-4-1", true)).toMatchObject({ type: "preset", preset: "claude_code", snapshot: false })
-    expect(claudeSystemPrompt("claude-opus-4-1", true).append).toContain("# This chat is a delegator")
-    expect(claudeSystemPrompt("claude-opus-4-1", false).append).not.toContain("# This chat is a delegator")
-    expect(claudeSystemPrompt("claude-opus-4-1", false).append).toContain("# Kanna chats")
+    expect(claudeSystemPrompt(true)).toMatchObject({ type: "preset", preset: "claude_code", snapshot: false })
+    expect(claudeSystemPrompt(true).append).toContain("# This chat is a delegator")
+    expect(claudeSystemPrompt(false).append).not.toContain("# This chat is a delegator")
+    expect(claudeSystemPrompt(false).append).toContain("# Kanna chats")
   })
 
   function setDelegator(store: ReturnType<typeof createFakeStore>, on: boolean) {

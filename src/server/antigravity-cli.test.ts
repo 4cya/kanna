@@ -466,8 +466,6 @@ describe("AntigravityCliManager.startTurn", () => {
     const turn = await manager.startTurn(turnArgs({
       env: { KANNA_TOOLS_AUTH: "abc" },
       instructions: "Kanna rules",
-      agentId: "antigravity/gemini-4-hydrogen",
-      agentCorrection: "<system-message>corrected</system-message>",
     }))
     const events = await collect(turn.stream)
     const entries = transcriptEntries(events)
@@ -523,7 +521,7 @@ describe("AntigravityCliManager.startTurn", () => {
     expect(entries[0]).toMatchObject({ kind: "system_init", mcpServers: [{ name: "kanna", status: "connected" }] })
   })
 
-  test("a resumed session gets no second copy of the instructions, and a new agent id is said once", async () => {
+  test("a resumed session gets no second copy of the instructions", async () => {
     const fakes: FakeAcp[] = []
     const manager = new AntigravityCliManager({
       spawnProcess: () => {
@@ -532,25 +530,20 @@ describe("AntigravityCliManager.startTurn", () => {
         return fake.child
       },
     })
-    const correction = "<system-message>corrected</system-message>"
     const start = (overrides: Partial<StartAntigravityTurnArgs>) => manager.startTurn(turnArgs({
       instructions: "Kanna rules",
-      agentCorrection: correction,
       ...overrides,
     })).then((turn) => collect(turn.stream))
     const promptText = (fake: FakeAcp) => requestsOf(fake, "session/prompt")[0]!.params.prompt[0].text
 
-    await start({ agentId: "antigravity/gemini-4-hydrogen" })
-    await start({ agentId: "antigravity/gemini-4-hydrogen", sessionToken: "sess-new" })
-    await start({ agentId: "antigravity/gemini-4-carbon", model: "gemini-4-carbon", sessionToken: "sess-new" })
-    await start({ agentId: "antigravity/gemini-4-carbon", model: "gemini-4-carbon", sessionToken: "sess-new" })
+    await start({})
+    await start({ sessionToken: "sess-new" })
+    await start({ model: "gemini-4-carbon", sessionToken: "sess-new" })
+    await start({ model: "gemini-4-carbon", sessionToken: "sess-new" })
 
     expect(requestsOf(fakes[1]!, "session/new")).toHaveLength(0)
     expect(requestsOf(fakes[1]!, "session/resume")[0]!.params).toEqual({ cwd: "/work/app", mcpServers: [], sessionId: "sess-new" })
-    expect(promptText(fakes[0]!)).toBe("hello")
-    expect(promptText(fakes[1]!)).toBe("hello")
-    expect(promptText(fakes[2]!)).toBe(`hello\n\n${correction}`)
-    expect(promptText(fakes[3]!)).toBe("hello")
+    for (const fake of fakes) expect(promptText(fake)).toBe("hello")
   })
 
   test("a fork asks for one, and reports the new session", async () => {

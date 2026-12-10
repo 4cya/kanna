@@ -28,9 +28,7 @@ import type { HarnessEvent, HarnessTurn } from "./harness-types"
 import { AsyncQueue } from "./async-queue"
 import { KANNA_TOOL_NAMES, type KannaToolHost } from "./kanna-tools"
 import { createPiKannaTools } from "./kanna-tool-adapters"
-import { buildKannaAgentCorrection, buildKannaAgentId } from "./attribution"
 import { buildKannaSystemInstructions } from "./harness-instructions"
-import { appendSystemMessageBlock } from "./harness-skills"
 import { OPENROUTER_BASE_URL, readLlmProviderSnapshot } from "./llm-provider"
 import { timestamped } from "./transcript"
 
@@ -284,14 +282,7 @@ interface PiChatSession {
   resourceLoader: DefaultResourceLoader
   cwd: string
   model: string
-  /**
-   * The agent id baked into this session's appendSystemPrompt. Frozen at
-   * session creation — unlike `model`, which setModel() updates in place — so a
-   * mismatch against the turn's model is the drift the per-turn correction in
-   * startTurn covers.
-   */
-  promptAgentId: string
-  /** Baked into appendSystemPrompt too. A change opens a new session, which resumes the same file. */
+  /** Baked into appendSystemPrompt. A change opens a new session, which resumes the same file. */
   delegator: boolean
   effort: PiReasoningEffort
   connectionProvider: LlmProviderKind
@@ -454,7 +445,7 @@ export class PiAgentManager {
       settingsManager,
       noExtensions: true,
       noThemes: true,
-      appendSystemPrompt: [buildKannaSystemInstructions(buildKannaAgentId("pi", args.model), { delegator: args.delegator })],
+      appendSystemPrompt: [buildKannaSystemInstructions({ delegator: args.delegator })],
     })
     await resourceLoader.reload()
 
@@ -493,7 +484,6 @@ export class PiAgentManager {
       resourceLoader,
       cwd: args.cwd,
       model: args.model,
-      promptAgentId: buildKannaAgentId("pi", args.model),
       delegator: Boolean(args.delegator),
       effort: args.effort,
       connectionProvider: args.connection.provider,
@@ -642,15 +632,7 @@ export class PiAgentManager {
     })
     pushSessionToken()
 
-    // setModel() swaps the model on the live session without recreating its
-    // resource loader, so the agent id in the system prompt can be stale.
-    // Re-state it on the turn text from the drift onward.
-    const piAgentId = buildKannaAgentId("pi", args.model)
-    const piContent = chatSession.promptAgentId === piAgentId
-      ? args.content
-      : appendSystemMessageBlock(args.content, buildKannaAgentCorrection(piAgentId))
-
-    void session.prompt(piContent)
+    void session.prompt(args.content)
       .then(() => {
         if (aborted) {
           finalize({ isError: false, message: "", cancelled: true })

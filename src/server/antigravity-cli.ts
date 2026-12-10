@@ -73,9 +73,6 @@ export interface StartAntigravityTurnArgs {
   forkSession: boolean
   /** Kanna's session instructions, appended to the CLI's system prompt when the session is made. */
   instructions?: string
-  /** `<provider>/<model>` for this turn, and what to say when a resumed session was made under another. */
-  agentId?: string
-  agentCorrection?: string
   /** A plan is recorded as a file write and never parks the turn: nobody is there to approve it. */
   skipPlanApproval?: boolean
   /** Parks the turn on a question or a plan approval. See startTurn. */
@@ -645,12 +642,6 @@ function collectOutput(child: AntigravityChildProcess, timeoutMs: number, label:
 
 export class AntigravityCliManager {
   private readonly spawnProcess: SpawnAntigravity
-  /**
-   * The agent id each session's system prompt was written with. The prompt
-   * stays with the session, so a turn on another model has to say so. Empty
-   * after a restart, when the first turn of each chat says it once more.
-   */
-  private readonly sessionAgentIds = new Map<string, string>()
   /** The slash commands the last session in each directory announced, for the composer's "/" menu. */
   private readonly commandsByCwd = new Map<string, HarnessSkill[]>()
 
@@ -838,16 +829,9 @@ export class AntigravityCliManager {
         }),
       }])
 
-      let content = args.content
-      if (args.agentId) {
-        const previous = args.sessionToken ? this.sessionAgentIds.get(args.sessionToken) : args.agentId
-        if (previous !== args.agentId && args.agentCorrection) content = `${content.trim()}\n\n${args.agentCorrection}`
-        this.sessionAgentIds.set(resolvedSessionId, args.agentId)
-      }
-
       const response = asRecord(await connection.request("session/prompt", {
         sessionId,
-        prompt: [{ type: "text", text: content }],
+        prompt: [{ type: "text", text: args.content }],
       }))
       return asString(response?.stopReason) ?? "end_turn"
     }

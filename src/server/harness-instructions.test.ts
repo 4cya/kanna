@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test"
 import { KANNA_CHAT_LINK_INSTRUCTIONS } from "../shared/chat-links"
-import { buildKannaAgentTrailer } from "./attribution"
 import { buildKannaSystemInstructions, buildKannaSystemMessage, buildKannaToolCliInstructions, KANNA_DELEGATOR_INSTRUCTIONS, KANNA_ORCHESTRATION_INSTRUCTIONS, KANNA_VISUALIZATION_INSTRUCTIONS } from "./harness-instructions"
 import { kannaCliCommand } from "./secrets"
 import { KANNA_TOOL_DESCRIPTION_LIMIT, KANNA_TOOL_NAMES, kannaToolSpecs } from "./kanna-tools"
@@ -8,36 +7,34 @@ import { SHOW_VISUALIZATION_TOOL } from "./kanna-visualization-tool"
 import { KANNA_VISUALIZATION_CONTRACT, KANNA_VISUALIZATION_SKILL_INSTRUCTIONS, VISUALIZATION_DESIGN_WIDTH } from "./visualization-instructions"
 import { VISUALIZATION_EXPAND_BUTTON, VISUALIZATION_INLINE_CAP, VISUALIZATION_MAX_HEIGHT } from "../shared/visualization"
 
-const AGENT_ID = "claude/claude-opus-5"
-
 describe("buildKannaSystemInstructions", () => {
-  test("carries the attribution and the chat-link rules", () => {
-    const instructions = buildKannaSystemInstructions(AGENT_ID)
-    expect(instructions).toContain(buildKannaAgentTrailer(AGENT_ID))
+  test("carries the chat-link rules, with no upstream attribution", () => {
+    const instructions = buildKannaSystemInstructions()
     expect(instructions).toContain(KANNA_CHAT_LINK_INSTRUCTIONS)
+    expect(instructions).not.toContain("kanna.sh")
   })
 
   test("explains the chat tools only to a harness that has them", () => {
-    expect(buildKannaSystemInstructions(AGENT_ID)).toContain(KANNA_ORCHESTRATION_INSTRUCTIONS)
-    expect(buildKannaSystemInstructions(AGENT_ID, { tools: false })).not.toContain("create_chat")
-    expect(buildKannaSystemMessage(AGENT_ID, { tools: false })).not.toContain("create_chat")
+    expect(buildKannaSystemInstructions()).toContain(KANNA_ORCHESTRATION_INSTRUCTIONS)
+    expect(buildKannaSystemInstructions({ tools: false })).not.toContain("create_chat")
+    expect(buildKannaSystemMessage({ tools: false })).not.toContain("create_chat")
   })
 
   test("tells a delegator to hand work on, and no other chat", () => {
     for (const build of [buildKannaSystemInstructions, buildKannaSystemMessage]) {
-      expect(build(AGENT_ID, { delegator: true })).toContain(KANNA_DELEGATOR_INSTRUCTIONS)
+      expect(build({ delegator: true })).toContain(KANNA_DELEGATOR_INSTRUCTIONS)
       // Every chat with the tools is told of the `delegator` choice on
       // create_chat, but only a delegator is told it is one.
-      expect(build(AGENT_ID)).not.toContain("# This chat is a delegator")
-      expect(build(AGENT_ID, { delegator: false })).not.toContain("# This chat is a delegator")
+      expect(build()).not.toContain("# This chat is a delegator")
+      expect(build({ delegator: false })).not.toContain("# This chat is a delegator")
       // It hands work on with the chat tools, so a harness without them is not told to.
-      expect(build(AGENT_ID, { delegator: true, tools: false })).not.toContain("delegator")
+      expect(build({ delegator: true, tools: false })).not.toContain("delegator")
     }
     // Once, after the tools it is written in terms of.
-    const told = buildKannaSystemInstructions(AGENT_ID, { delegator: true })
+    const told = buildKannaSystemInstructions({ delegator: true })
     expect(told.split(KANNA_DELEGATOR_INSTRUCTIONS)).toHaveLength(2)
     expect(told.indexOf(KANNA_DELEGATOR_INSTRUCTIONS)).toBeGreaterThan(told.indexOf(KANNA_ORCHESTRATION_INSTRUCTIONS))
-    expect(buildKannaSystemInstructions(AGENT_ID, { delegator: true }).length - buildKannaSystemInstructions(AGENT_ID).length)
+    expect(buildKannaSystemInstructions({ delegator: true }).length - buildKannaSystemInstructions().length)
       .toBe(KANNA_DELEGATOR_INSTRUCTIONS.length + 2)
   })
 
@@ -107,15 +104,15 @@ describe("Kanna tools as commands", () => {
     expect(hint.split("\n")).toHaveLength(4)
     expect(hint.length).toBeLessThan(800)
     for (const build of [buildKannaSystemInstructions, buildKannaSystemMessage]) {
-      expect(build(AGENT_ID, { cliCommand: CLI })).toContain(hint)
-      expect(build(AGENT_ID, { tools: false, cliCommand: CLI })).not.toContain("tools list")
+      expect(build({ cliCommand: CLI })).toContain(hint)
+      expect(build({ tools: false, cliCommand: CLI })).not.toContain("tools list")
     }
     // The command an agent is told to run is this install's.
-    expect(buildKannaSystemInstructions(AGENT_ID)).toContain(buildKannaToolCliInstructions(kannaCliCommand()))
+    expect(buildKannaSystemInstructions()).toContain(buildKannaToolCliInstructions(kannaCliCommand()))
   })
 
   test("a harness that reaches the tools only by shell (grok) is told so before anything names one", () => {
-    const told = buildKannaSystemInstructions(AGENT_ID, { tools: "cli", delegator: true, cliCommand: CLI })
+    const told = buildKannaSystemInstructions({ tools: "cli", delegator: true, cliCommand: CLI })
     const hint = told.indexOf(buildKannaToolCliInstructions(CLI))
     expect(hint).toBeGreaterThan(0)
     expect(told).toContain("You have no Kanna tools to call directly.")
@@ -128,27 +125,27 @@ describe("Kanna tools as commands", () => {
 
 describe("buildKannaSystemMessage", () => {
   test("wraps the instructions for the no-append-hook providers", () => {
-    const message = buildKannaSystemMessage(AGENT_ID)
+    const message = buildKannaSystemMessage()
     expect(message.startsWith("<system-message>")).toBe(true)
     expect(message.endsWith("</system-message>")).toBe(true)
-    expect(message).toContain(buildKannaSystemInstructions(AGENT_ID))
+    expect(message).toContain(buildKannaSystemInstructions())
   })
 })
 
 
 test("visualization instructions reach tool-enabled harnesses and prefer native inline results", () => {
-  const instructions = buildKannaSystemInstructions(AGENT_ID)
+  const instructions = buildKannaSystemInstructions()
   expect(instructions).toContain(KANNA_VISUALIZATION_INSTRUCTIONS)
   expect(instructions).toContain("# Kanna visualizations")
   expect(instructions).toContain(KANNA_VISUALIZATION_SKILL_INSTRUCTIONS)
   expect(instructions).toContain(KANNA_VISUALIZATION_CONTRACT)
   expect(instructions).toContain("show_chart tool is retired")
-  expect(buildKannaSystemMessage(AGENT_ID)).toContain(KANNA_VISUALIZATION_INSTRUCTIONS)
-  expect(buildKannaSystemInstructions(AGENT_ID, { tools: false })).not.toContain("show_visualization")
+  expect(buildKannaSystemMessage()).toContain(KANNA_VISUALIZATION_INSTRUCTIONS)
+  expect(buildKannaSystemInstructions({ tools: false })).not.toContain("show_visualization")
 })
 
 test("the tool is reached for by situation, for a diagram and a prototype as much as a chart", () => {
-  const instructions = buildKannaSystemInstructions(AGENT_ID)
+  const instructions = buildKannaSystemInstructions()
   const description = SHOW_VISUALIZATION_TOOL.description
   // Both say when, and what it takes the place of, before any rule for drawing.
   for (const text of [instructions, description]) {
@@ -210,7 +207,7 @@ test("the tool is reached for by situation, for a diagram and a prototype as muc
 })
 
 test("what holds for every kind is in the description and the session instructions alike", () => {
-  const instructions = buildKannaSystemInstructions(AGENT_ID)
+  const instructions = buildKannaSystemInstructions()
   const description = SHOW_VISUALIZATION_TOOL.description
   // The corner the prompt keeps clear is the expand button's own, with a margin.
   const { size, inset, clear } = VISUALIZATION_EXPAND_BUTTON
@@ -259,7 +256,7 @@ test("what holds for every kind is in the description and the session instructio
 // Told to "use the available width", agents built dashboards for a wide
 // window, and they overflowed the transcript's column.
 test("a visualization is designed for the chat column, not a wide window, in both places", () => {
-  const instructions = buildKannaSystemInstructions(AGENT_ID)
+  const instructions = buildKannaSystemInstructions()
   const description = SHOW_VISUALIZATION_TOOL.description
   const widest = `${VISUALIZATION_DESIGN_WIDTH}px`
   expect(VISUALIZATION_DESIGN_WIDTH).toBe(700)

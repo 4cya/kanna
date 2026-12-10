@@ -1,5 +1,4 @@
 import { KANNA_CHAT_LINK_INSTRUCTIONS } from "../shared/chat-links"
-import { buildKannaAttributionInstructions } from "./attribution"
 import { kannaCliCommand } from "./secrets"
 import { KANNA_VISUALIZATION_CONTRACT, KANNA_VISUALIZATION_ROUTING, KANNA_VISUALIZATION_SKILL_INSTRUCTIONS } from "./visualization-instructions"
 
@@ -97,7 +96,7 @@ export const KANNA_VISUALIZATION_INSTRUCTIONS = [
  * in the system prompt where the provider has an append hook (claude, pi,
  * codex, antigravity), so it is cached there instead of being re-sent in every user turn.
  * Only notices that change turn to turn (skills, concurrent agents, steer)
- * belong on the user-text path. See attribution.ts for the per-provider hooks.
+ * belong on the user-text path.
  *
  * `tools: false` is for a harness that can reach no Kanna tools, which must
  * not be told to call them. `tools: "cli"` is for one that reaches them only
@@ -106,11 +105,10 @@ export const KANNA_VISUALIZATION_INSTRUCTIONS = [
  * `delegator` adds what a delegator chat is told. It hands work off with the
  * chat tools, so a harness without them is told nothing of it.
  */
-export function buildKannaSystemInstructions(agentId: string, options?: KannaInstructionOptions): string {
+export function buildKannaSystemInstructions(options?: KannaInstructionOptions): string {
   const tools = options?.tools ?? true
   const cli = buildKannaToolCliInstructions(options?.cliCommand)
   return [
-    buildKannaAttributionInstructions(agentId),
     KANNA_CHAT_LINK_INSTRUCTIONS,
     ...(tools === "cli" ? [`${cli}\n\n${KANNA_CLI_ONLY_NOTE}`] : []),
     ...(tools ? [KANNA_ORCHESTRATION_INSTRUCTIONS] : []),
@@ -128,6 +126,6 @@ export interface KannaInstructionOptions {
 }
 
 /** Wrapped for the providers that have no system-prompt append hook (cursor, grok). */
-export function buildKannaSystemMessage(agentId: string, options?: KannaInstructionOptions): string {
-  return `<system-message>${buildKannaSystemInstructions(agentId, options)}</system-message>`
+export function buildKannaSystemMessage(options?: KannaInstructionOptions): string {
+  return `<system-message>${buildKannaSystemInstructions(options)}</system-message>`
 }

@@ -64,10 +64,6 @@ import {
   scanGrokSkills,
   type SkillReference,
 } from "./harness-skills"
-import {
-  buildKannaAgentCorrection,
-  buildKannaAgentId,
-} from "./attribution"
 import { buildKannaSystemInstructions, buildKannaSystemMessage } from "./harness-instructions"
 import {
   applyAntigravityModels,
@@ -164,16 +160,15 @@ export function claudeToolset(autoPlan: boolean): string[] {
  * `snapshot: false` because by default the CLI records a session's system
  * prompt on its first request and sends that record on every resume, whatever
  * a later launch appends, until compaction. Kanna restarts a session to change
- * what it is told (a delegator flip, the model in the attribution), and under
- * the record the resumed session went on hearing the old text. Rendered fresh,
- * a resume after a change misses the prompt cache once, which the change
- * costs anyway.
+ * what it is told (a delegator flip), and under the record the resumed session
+ * went on hearing the old text. Rendered fresh, a resume after a change misses
+ * the prompt cache once, which the change costs anyway.
  */
-export function claudeSystemPrompt(model: string, delegator: boolean | undefined) {
+export function claudeSystemPrompt(delegator: boolean | undefined) {
   return {
     type: "preset" as const,
     preset: "claude_code" as const,
-    append: buildKannaSystemInstructions(buildKannaAgentId("claude", model), { delegator }),
+    append: buildKannaSystemInstructions({ delegator }),
     snapshot: false,
   }
 }
@@ -299,18 +294,11 @@ interface ClaudeSessionState {
   session: ClaudeSessionHandle
   localPath: string
   model: string
-  /**
-   * The agent id baked into this session's system-prompt append. Frozen at
-   * query() time — unlike `model`, which setModel() updates in place — so a
-   * mismatch against the turn's model is exactly the drift the per-turn
-   * correction exists to cover.
-   */
-  promptAgentId: string
   effort?: string
   serviceTier?: "fast"
   planMode: boolean
   autoPlan: boolean
-  /** Baked into the system-prompt append, like `promptAgentId`. */
+  /** Baked into the system-prompt append. */
   delegator: boolean
   /** Fixed at `query()` time like the toolset: which MCP servers the process loaded. */
   disablePreconfiguredMcp: boolean
@@ -1170,7 +1158,7 @@ async function startClaudeSession(args: {
       // like the rest.
       forwardSubagentText: true,
       settingSources: ["user", "project", "local"],
-      systemPrompt: claudeSystemPrompt(args.model, args.delegator),
+      systemPrompt: claudeSystemPrompt(args.delegator),
       ...claudeLaunchOptions({
         serviceTier: args.serviceTier,
         disablePreconfiguredMcp: args.disablePreconfiguredMcp,
@@ -2697,7 +2685,7 @@ export class AgentCoordinator {
       // so Kanna's session instructions ride the user-text path instead.
       cursorContent = appendSystemMessageBlock(
         cursorContent,
-        buildKannaSystemMessage(buildKannaAgentId("cursor", args.model), { delegator })
+        buildKannaSystemMessage({ delegator })
       )
       // Cursor cannot fork (see canForkChat), so a turn always resumes its own session.
       turn = await this.cursorManager.startTurn({
@@ -2714,7 +2702,7 @@ export class AgentCoordinator {
       grokContent = appendSystemMessageBlock(
         grokContent,
         // Grok takes no MCP tools, so it reaches Kanna's through its shell.
-        buildKannaSystemMessage(buildKannaAgentId("grok", args.model), toolEnv ? { tools: "cli", delegator } : { tools: false }),
+        buildKannaSystemMessage(toolEnv ? { tools: "cli", delegator } : { tools: false }),
       )
       turn = await this.grokManager.startTurn({
         cwd: project.localPath,
@@ -2729,7 +2717,6 @@ export class AgentCoordinator {
       })
     } else if (args.provider === "antigravity") {
       void this.refreshAntigravityModelCatalog()
-      const antigravityAgentId = buildKannaAgentId("antigravity", args.model)
       turn = await this.antigravityManager.startTurn({
         cwd: project.localPath,
         customTools,
@@ -2742,9 +2729,7 @@ export class AgentCoordinator {
         forkSession: Boolean(chat.pendingForkSessionToken),
         // The CLI has an append hook for its system prompt, so the session
         // instructions are sent once, when the session is made.
-        instructions: buildKannaSystemInstructions(antigravityAgentId, { delegator }),
-        agentId: antigravityAgentId,
-        agentCorrection: buildKannaAgentCorrection(antigravityAgentId),
+        instructions: buildKannaSystemInstructions({ delegator }),
         // Kanna, not the model, raises the plan approval, so the notice above
         // cannot stop it. See `agent-to-agent.ts`.
         skipPlanApproval: this.orchestration?.isAgentToAgent(args.chatId, args.source) ?? false,
@@ -2861,18 +2846,9 @@ export class AgentCoordinator {
         contentPreview: wireContent.slice(0, 160),
         pendingPromptSeqs: session.pendingPrompts.map((prompt) => prompt.seq),
       })
-      // setModel() swaps the model on the live session without restarting it,
-      // so the agent id in the session prompt can be stale. Re-state it on the
-      // turn text (wire-only — the transcript stores args.content) from the
-      // drift onward.
-      const claudeAgentId = buildKannaAgentId("claude", args.model)
+      // setModel() swaps the model on the live session without restarting it.
       const claudePrompt = buildPromptText(wireContent, args.attachments)
-      await session.session.sendPrompt(
-        session.promptAgentId === claudeAgentId
-          ? claudePrompt
-          : appendSystemMessageBlock(claudePrompt, buildKannaAgentCorrection(claudeAgentId)),
-        promptId,
-      )
+      await session.session.sendPrompt(claudePrompt, promptId)
       return
     }
 
@@ -2955,7 +2931,6 @@ export class AgentCoordinator {
         session: started,
         localPath: args.localPath,
         model: args.model,
-        promptAgentId: buildKannaAgentId("claude", args.model),
         effort: args.effort,
         serviceTier: args.serviceTier,
         planMode: args.planMode,

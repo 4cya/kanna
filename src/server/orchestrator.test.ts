@@ -11,7 +11,6 @@ import type { HarnessEvent, HarnessTurn } from "./harness-types"
 import { KannaToolRuntime } from "./kanna-tools"
 import { DELIVERY_REQUIRED } from "./kanna-orchestration-tools"
 import { buildKannaSystemInstructions } from "./harness-instructions"
-import { buildKannaAgentId } from "./attribution"
 import { ChatOrchestrator, MAX_CHAT_DEPTH, MAX_LIVE_CHATS } from "./orchestrator"
 import type { ChatChange } from "./chat-commands"
 import { deriveChatSnapshot, deriveSidebarData } from "./read-models"
@@ -2144,7 +2143,7 @@ describe("delegators", () => {
     const [forked] = codex.turnsFor(fork.chatId)
     expect(forked!.delegator).toBe(true)
     expect(forked!.model).toBe(source!.model)
-    const instructions = (turn: typeof source) => buildKannaSystemInstructions(buildKannaAgentId("codex", turn!.model!), { delegator: turn!.delegator })
+    const instructions = (turn: typeof source) => buildKannaSystemInstructions({ delegator: turn!.delegator })
     expect(instructions(forked)).toBe(instructions(source))
   })
 
