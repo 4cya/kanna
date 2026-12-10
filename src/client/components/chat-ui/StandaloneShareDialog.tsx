@@ -31,7 +31,7 @@ export function StandaloneShareDialog({
       <DialogContent size="md">
         <DialogHeader>
           <DialogTitle>Shared Link</DialogTitle>
-          <DialogDescription>Shared links are snapshots in time and contain all attachments, tool calls and history. Be mindful of sensitive info.</DialogDescription>
+          <DialogDescription>This link shows the latest snapshot of this chat. Sharing again updates it, including all attachments, tool calls and history. Be mindful of sensitive info.</DialogDescription>
         </DialogHeader>
         <DialogBody className="space-y-3">
           <div className="flex w-full items-center gap-2 rounded-2xl border border-border bg-muted/40 pl-4 px-3 py-2.5">

@@ -55,14 +55,14 @@ function createMessages(attachmentAbsolutePath: string): TranscriptEntry[] {
 }
 
 describe("writeStandaloneTranscriptExport", () => {
-  test("writes a metadata-only export with viewer assets and sanitized attachments", async () => {
+  test("publishes a metadata-only export to the configured directory", async () => {
     const viewerDistDir = await createViewerDist()
     const projectDir = await createTempDir("kanna-project-")
+    const publishDir = await createTempDir("kanna-publish-")
     const uploadsDir = path.join(projectDir, ".kanna", "uploads")
     await mkdir(uploadsDir, { recursive: true })
     const attachmentPath = path.join(uploadsDir, "mock.png")
     await writeFile(attachmentPath, "mock", "utf8")
-    const uploadedRequests = new Map<string, string>()
 
     const result = await writeStandaloneTranscriptExport({
       chatId: "chat-1",
@@ -73,26 +73,8 @@ describe("writeStandaloneTranscriptExport", () => {
       attachmentMode: "metadata",
       messages: createMessages(attachmentPath),
     }, {
-      fetch: async (input, init) => {
-        const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url
-        const body = init?.body
-        const bodyText = typeof body === "string"
-          ? body
-          : body instanceof Uint8Array
-            ? new TextDecoder().decode(body)
-            : ""
-        uploadedRequests.set(url, bodyText)
-        expect(init?.method).toBe("PUT")
-        return new Response(JSON.stringify({ ok: true }), {
-          status: 200,
-          headers: {
-            "content-type": "application/json",
-          },
-        })
-      },
-      sharePublicBaseUrl: "https://share.example.com",
-      shareSlugSuffix: "ax71234ka",
-      shareUploadBaseUrl: "https://upload.example.com/api/share",
+      publishDir,
+      publicBaseUrl: "https://share.example.com",
       viewerDistDir,
       now: new Date("2026-04-23T12:34:56.000Z"),
     })
@@ -105,9 +87,14 @@ describe("writeStandaloneTranscriptExport", () => {
     expect(await Bun.file(path.join(result.outputDir, "assets", "viewer.js")).exists()).toBe(true)
     expect(result.totalAttachmentCount).toBe(1)
     expect(result.bundledAttachmentCount).toBe(0)
-    expect(result.shareSlug).toBe("release-review-ax71234ka")
-    expect(result.shareUrl).toBe("https://share.example.com/release-review-ax71234ka")
-    expect(result.uploadedFileCount).toBe(1)
+    expect(result.shareSlug).toBe("chat-chat-1")
+    expect(result.shareUrl).toBe("https://share.example.com/chat-chat-1/")
+    expect(result.uploadedFileCount).toBe(0)
+
+    const publishedDir = path.join(publishDir, result.shareSlug)
+    expect(await Bun.file(path.join(publishedDir, "index.html")).exists()).toBe(true)
+    expect(await Bun.file(path.join(publishedDir, "assets", "viewer.js")).exists()).toBe(true)
+    expect(await Bun.file(path.join(publishedDir, "transcript.json")).exists()).toBe(true)
 
     const bundle = await Bun.file(result.transcriptJsonPath).json()
     expect(bundle.title).toBe("Release Review")
@@ -120,19 +107,16 @@ describe("writeStandaloneTranscriptExport", () => {
     expect(bundle.messages[0].attachments[0].absolutePath).toBe("")
     expect(bundle.messages[0].attachments[0].relativePath).toBe("")
     expect(JSON.stringify(bundle)).not.toContain(projectDir)
-    expect([...uploadedRequests.keys()]).toEqual([
-      "https://upload.example.com/api/share/release-review-ax71234ka/transcript.json",
-    ])
   })
 
-  test("copies attachments into the export when bundle mode is selected", async () => {
+  test("copies attachments into the published export when bundle mode is selected", async () => {
     const viewerDistDir = await createViewerDist()
     const projectDir = await createTempDir("kanna-project-")
+    const publishDir = await createTempDir("kanna-publish-")
     const uploadsDir = path.join(projectDir, ".kanna", "uploads")
     await mkdir(uploadsDir, { recursive: true })
     const attachmentPath = path.join(uploadsDir, "mock.png")
     await writeFile(attachmentPath, "mock", "utf8")
-    const uploadedPaths: string[] = []
 
     const result = await writeStandaloneTranscriptExport({
       chatId: "chat-1",
@@ -142,19 +126,8 @@ describe("writeStandaloneTranscriptExport", () => {
       attachmentMode: "bundle",
       messages: createMessages(attachmentPath),
     }, {
-      fetch: async (input) => {
-        const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url
-        uploadedPaths.push(url)
-        return new Response(JSON.stringify({ ok: true }), {
-          status: 200,
-          headers: {
-            "content-type": "application/json",
-          },
-        })
-      },
-      sharePublicBaseUrl: "https://share.example.com",
-      shareSlugSuffix: "bundle123",
-      shareUploadBaseUrl: "https://upload.example.com/api/share",
+      publishDir,
+      publicBaseUrl: "https://share.example.com",
       viewerDistDir,
       now: new Date("2026-04-23T12:34:56.000Z"),
     })
@@ -165,8 +138,8 @@ describe("writeStandaloneTranscriptExport", () => {
     }
     expect(result.totalAttachmentCount).toBe(1)
     expect(result.bundledAttachmentCount).toBe(1)
-    expect(result.shareUrl).toBe("https://share.example.com/release-review-bundle123")
-    expect(result.uploadedFileCount).toBe(2)
+    expect(result.shareUrl).toBe("https://share.example.com/chat-chat-1/")
+    expect(result.uploadedFileCount).toBe(0)
 
     const bundle = await Bun.file(result.transcriptJsonPath).json()
     const exportedAttachment = bundle.messages[0].attachments[0]
@@ -175,13 +148,12 @@ describe("writeStandaloneTranscriptExport", () => {
     expect(exportedAttachment.absolutePath).toStartWith("./attachments/")
     expect(exportedAttachment.relativePath).toStartWith("./attachments/")
     expect(await Bun.file(path.join(result.outputDir, exportedAttachment.contentUrl.replace(/^\.\//u, ""))).text()).toBe("mock")
-    expect(uploadedPaths).toEqual([
-      "https://upload.example.com/api/share/release-review-bundle123/transcript.json",
-      expect.stringContaining("https://upload.example.com/api/share/release-review-bundle123/attachments/"),
-    ])
+
+    const publishedAttachmentPath = path.join(publishDir, result.shareSlug, exportedAttachment.contentUrl.replace(/^\.\//u, ""))
+    expect(await Bun.file(publishedAttachmentPath).text()).toBe("mock")
   })
 
-  test("returns transcript json for download when share upload fails", async () => {
+  test("returns transcript json for download when sharing is not configured", async () => {
     const viewerDistDir = await createViewerDist()
     const projectDir = await createTempDir("kanna-project-")
     const uploadsDir = path.join(projectDir, ".kanna", "uploads")
@@ -197,29 +169,21 @@ describe("writeStandaloneTranscriptExport", () => {
       attachmentMode: "bundle",
       messages: createMessages(attachmentPath),
     }, {
-      fetch: async () => new Response(JSON.stringify({ error: "No release viewer assets were found for 0.34.5." }), {
-        status: 400,
-        headers: {
-          "content-type": "application/json",
-        },
-      }),
-      sharePublicBaseUrl: "https://share.example.com",
-      shareSlugSuffix: "failed123",
-      shareUploadBaseUrl: "https://upload.example.com/api/share",
+      publishDir: "",
+      publicBaseUrl: "",
       viewerDistDir,
       now: new Date("2026-04-23T12:34:56.000Z"),
     })
 
     expect(result.ok).toBe(false)
     if (result.ok) {
-      throw new Error("Expected export upload to fail")
+      throw new Error("Expected sharing to be disabled")
     }
 
-    expect(result.error).toContain("Failed to upload shared transcript file transcript.json")
-    expect(result.error).toContain("No release viewer assets were found")
-    expect(result.shareUrl).toBe("https://share.example.com/release-review-failed123")
+    expect(result.error).toContain("Sharing is not configured")
+    expect(result.shareUrl).toBe("")
     expect(result.transcriptFileName).toBe("Release-Review-2026-04-23T12-34-56Z-transcript.json")
-    expect(result.transcriptJsonPath).toEndWith("/transcript.json")
+    expect(path.basename(result.transcriptJsonPath)).toBe("transcript.json")
     expect(JSON.parse(result.transcriptJson).title).toBe("Release Review")
     expect(JSON.stringify(JSON.parse(result.transcriptJson))).not.toContain(projectDir)
   })
@@ -228,6 +192,7 @@ describe("writeStandaloneTranscriptExport", () => {
 test("bundles sent files and preserves external attachment URLs", async () => {
   const viewerDistDir = await createViewerDist()
   const projectDir = await createTempDir("kanna-display-export-")
+  const publishDir = await createTempDir("kanna-display-publish-")
   const source = path.join(projectDir, "report.txt")
   await writeFile(source, "Report contents")
   const visualization = path.join(projectDir, "visualization-abc.html")
@@ -242,8 +207,8 @@ test("bundles sent files and preserves external attachment URLs", async () => {
     ] }],
   }, {
     viewerDistDir,
-    fetch: async () => new Response(JSON.stringify({ ok: true }), { headers: { "content-type": "application/json" } }),
-    sharePublicBaseUrl: "https://share.example.com", shareUploadBaseUrl: "https://upload.example.com/api/share", shareSlugSuffix: "display1",
+    publishDir,
+    publicBaseUrl: "https://share.example.com",
   })
   expect(result.ok).toBe(true)
   if (!result.ok) throw new Error(result.error)
