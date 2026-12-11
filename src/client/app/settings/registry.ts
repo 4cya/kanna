@@ -138,6 +138,30 @@ export const SETTINGS_ROWS = defineRows({
     description: "Show the closed widget column over the chat while the mouse is at the window's right edge.",
     keywords: ["widgets", "right sidebar", "hover", "edge", "popout", "overlay", "slideover", "peek"],
   },
+  uiFont: {
+    sectionId: "general",
+    title: "UI Font",
+    description: "Font family for this device's interface. Leave empty for the built-in font.",
+    keywords: ["font", "typeface", "interface", "ui", "text"],
+  },
+  codeFont: {
+    sectionId: "general",
+    title: "Code Font",
+    description: "Font family for code on this device. Leave empty for the built-in font.",
+    keywords: ["font", "typeface", "code", "mono", "monospace"],
+  },
+  terminalFont: {
+    sectionId: "general",
+    title: "Terminal Font",
+    description: "Font family for terminals on this device. Leave empty for the built-in font.",
+    keywords: ["font", "typeface", "terminal", "mono", "monospace", "shell"],
+  },
+  terminalFontSize: {
+    sectionId: "general",
+    title: "Terminal Font Size",
+    description: "Size of text in embedded terminals on this device.",
+    keywords: ["font size", "terminal", "text size", "zoom"],
+  },
   chatSounds: {
     sectionId: "general",
     title: "Chat Sounds",

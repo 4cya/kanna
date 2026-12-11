@@ -217,6 +217,14 @@
   --radius-sm: calc(var(--radius) - 4px);
 }
 
+/* Utility fonts follow the device fonts (--kanna-*-font, set from
+   stores/deviceFontsStore.ts). Inline so each use resolves the var where it
+   sits, like --color-surface above. */
+@theme inline {
+  --font-sans: var(--kanna-ui-font, "Body", "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif);
+  --font-mono: var(--kanna-code-font, "Roboto Mono", ui-monospace, "Noto Sans Mono CJK SC", "Sarasa Mono SC", "Microsoft YaHei Mono", monospace);
+}
+
 .kanna-shiny-text {
   contain: paint;
 }
@@ -502,7 +510,7 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
-    font-family: "Body", sans-serif;
+    font-family: var(--kanna-ui-font, "Body", "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif);
     /* font-weight: ; */
     margin: 0;
     min-height: 100dvh;
@@ -606,7 +614,7 @@
 
   code,
   pre {
-    font-family: "Roboto Mono", monospace;
+    font-family: var(--kanna-code-font, "Roboto Mono", ui-monospace, "Noto Sans Mono CJK SC", "Sarasa Mono SC", "Microsoft YaHei Mono", monospace);
   }
 
   .prose code {

@@ -1,9 +1,11 @@
 import { describe, expect, test } from "bun:test"
 import { getMacOptionInputSequence, getTerminalOptions, resolveSurfaceBackground, TERMINAL_THEMES } from "./TerminalPane"
 
+const FONTS = { fontFamily: "ui-monospace, monospace", fontSize: 13 }
+
 describe("getTerminalOptions", () => {
   test("treats Option as Meta on macOS", () => {
-    const options = getTerminalOptions(1_000, { foreground: "#fff" }, "MacIntel")
+    const options = getTerminalOptions(1_000, { foreground: "#fff" }, FONTS, "MacIntel")
 
     expect(options.macOptionIsMeta).toBe(true)
     expect(options.scrollback).toBe(1_000)
@@ -11,7 +13,7 @@ describe("getTerminalOptions", () => {
   })
 
   test("does not enable macOS Option behavior on non-mac platforms", () => {
-    const options = getTerminalOptions(500, { foreground: "#fff" }, "Linux x86_64")
+    const options = getTerminalOptions(500, { foreground: "#fff" }, FONTS, "Linux x86_64")
 
     expect(options.macOptionIsMeta).toBe(false)
     expect(options.scrollback).toBe(500)
@@ -20,7 +22,14 @@ describe("getTerminalOptions", () => {
   // Reading `terminal.unicode` throws from xterm's _checkProposedApi() without
   // this, which crashes the whole pane at construction.
   test("opts into proposed API so the Unicode version can be set", () => {
-    expect(getTerminalOptions(1_000, { foreground: "#fff" }, "Linux x86_64").allowProposedApi).toBe(true)
+    expect(getTerminalOptions(1_000, { foreground: "#fff" }, FONTS, "Linux x86_64").allowProposedApi).toBe(true)
+  })
+
+  test("passes the resolved device fonts through to xterm", () => {
+    const options = getTerminalOptions(1_000, { foreground: "#fff" }, { fontFamily: "OpenMono, monospace", fontSize: 15 }, "Linux x86_64")
+
+    expect(options.fontFamily).toBe("OpenMono, monospace")
+    expect(options.fontSize).toBe(15)
   })
 })
 

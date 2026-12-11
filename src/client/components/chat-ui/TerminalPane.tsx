@@ -7,6 +7,10 @@ import { Terminal, type ITheme, type ITerminalOptions } from "@xterm/xterm"
 import type { TerminalSnapshot, TerminalTailResult } from "../../../shared/protocol"
 import type { KannaSocket, SocketStatus } from "../../app/socket"
 import { useTheme } from "../../hooks/useTheme"
+import {
+  resolveTerminalFontStack,
+  useDeviceFontsStore,
+} from "../../stores/deviceFontsStore"
 import { useTerminalPreferencesStore } from "../../stores/terminalPreferencesStore"
 
 interface Props {
@@ -194,7 +198,12 @@ interface MacOptionKeyEvent {
   getModifierState?: (key: string) => boolean
 }
 
-export function getTerminalOptions(scrollback: number, theme: ITheme, platform = globalThis.navigator?.platform ?? ""): ITerminalOptions {
+export function getTerminalOptions(
+  scrollback: number,
+  theme: ITheme,
+  fonts: { fontFamily: string; fontSize: number },
+  platform = globalThis.navigator?.platform ?? ""
+): ITerminalOptions {
   return {
     scrollback,
     // Required before touching `terminal.unicode` — xterm throws from
@@ -207,8 +216,8 @@ export function getTerminalOptions(scrollback: number, theme: ITheme, platform =
     lineHeight: 1,
     convertEol: false,
     allowTransparency: true,
-    fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
-    fontSize: 13,
+    fontFamily: fonts.fontFamily,
+    fontSize: fonts.fontSize,
     theme,
     macOptionIsMeta: isMacPlatform(platform),
     // Shrink glyphs that a fallback font draws wider than their cell instead of
@@ -386,6 +395,11 @@ export function TerminalPane({
   // Labs opt-in. Read from the store rather than drilled through the workspace
   // so toggling it only re-mounts the panes.
   const webglRenderer = useTerminalPreferencesStore((store) => store.webglRenderer)
+  // This device's fonts (Settings › General › Fonts). Subscribed here, not
+  // drilled, so a change re-renders the pane and the session effect below can
+  // apply it to the live xterm instance.
+  const terminalFontCustom = useDeviceFontsStore((store) => store.terminal)
+  const terminalFontSize = useDeviceFontsStore((store) => store.terminalSize)
   // Whether the pane has any height. A collapsed terminal panel keeps its
   // panes mounted at 0% (reopening returns to the same shell), and a parked
   // pane sits in a hidden holder, so mounting says nothing about being seen.
@@ -465,11 +479,18 @@ export function TerminalPane({
       cached = null
     }
 
+    const terminalFontFamily = resolveTerminalFontStack(terminalFontCustom)
+
     if (cached) {
       cached.terminal.options.theme = theme
       cached.terminal.options.scrollback = scrollback
+      cached.terminal.options.fontFamily = terminalFontFamily
+      cached.terminal.options.fontSize = terminalFontSize
     } else {
-      const terminal = new Terminal(getTerminalOptions(scrollback, theme))
+      const terminal = new Terminal(getTerminalOptions(scrollback, theme, {
+        fontFamily: terminalFontFamily,
+        fontSize: terminalFontSize,
+      }))
       const serializeAddon = new SerializeAddon()
       terminal.loadAddon(serializeAddon)
       // The addon's default handler opens a blank window and points it at the
@@ -609,6 +630,19 @@ export function TerminalPane({
     if (!terminal) return
     terminal.options.scrollback = scrollback
   }, [scrollback])
+
+  // A cached terminal keeps its creation-time fonts; re-apply on change so
+  // the new choice lands without recreating the shell session. xterm
+  // re-measures and repaints on option writes, and scheduleResizeSync keeps
+  // the PTY in step (it no-ops for a collapsed pane). Parked terminals are
+  // corrected when they remount, via the cached branch of the session effect.
+  useEffect(() => {
+    const terminal = terminalRef.current
+    if (!terminal) return
+    terminal.options.fontFamily = resolveTerminalFontStack(terminalFontCustom)
+    terminal.options.fontSize = terminalFontSize
+    scheduleResizeSync()
+  }, [terminalFontCustom, terminalFontSize])
 
   useEffect(() => {
     const terminal = terminalRef.current

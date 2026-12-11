@@ -26,6 +26,12 @@ import {
   type ChatSoundId,
   type ChatSoundPreference,
 } from "../../stores/chatSoundPreferencesStore"
+import {
+  DEFAULT_TERMINAL_FONT_SIZE,
+  MAX_TERMINAL_FONT_SIZE,
+  MIN_TERMINAL_FONT_SIZE,
+  useDeviceFontsStore,
+} from "../../stores/deviceFontsStore"
 import { requestChatBrowserNotificationPermission } from "../../lib/chatBrowserNotifications"
 import {
   DEFAULT_TRANSCRIPT_WINDOW_ASSISTANT_MESSAGES,
@@ -38,6 +44,7 @@ import {
   resolveChatBrowserNotificationPreferenceAfterPermission,
   SETTINGS_CONTROL_CLASS,
   SETTINGS_NUMBER_INPUT_CLASS,
+  SettingsActionButton,
   SettingsErrorBanner,
   SettingsField,
   SettingsGroup,
@@ -98,6 +105,20 @@ export function GeneralSection({
   const setChatSoundId = useChatSoundPreferencesStore((store) => store.setChatSoundId)
   const chatBrowserNotificationPreference = useChatSoundPreferencesStore((store) => store.chatBrowserNotificationPreference)
   const setChatBrowserNotificationPreference = useChatSoundPreferencesStore((store) => store.setChatBrowserNotificationPreference)
+  // Device-local fonts: these never round-trip to the server.
+  const uiFont = useDeviceFontsStore((store) => store.ui)
+  const codeFont = useDeviceFontsStore((store) => store.code)
+  const terminalFont = useDeviceFontsStore((store) => store.terminal)
+  const terminalFontSize = useDeviceFontsStore((store) => store.terminalSize)
+  const setUiFont = useDeviceFontsStore((store) => store.setUiFont)
+  const setCodeFont = useDeviceFontsStore((store) => store.setCodeFont)
+  const setTerminalFont = useDeviceFontsStore((store) => store.setTerminalFont)
+  const setTerminalFontSize = useDeviceFontsStore((store) => store.setTerminalSize)
+  const resetDeviceFonts = useDeviceFontsStore((store) => store.resetFonts)
+  const [uiFontDraft, setUiFontDraft] = useState(uiFont)
+  const [codeFontDraft, setCodeFontDraft] = useState(codeFont)
+  const [terminalFontDraft, setTerminalFontDraft] = useState(terminalFont)
+  const [terminalFontSizeDraft, setTerminalFontSizeDraft] = useState(String(terminalFontSize))
 
   const [scrollbackDraft, setScrollbackDraft] = useState(String(scrollbackLines))
   const [minColumnWidthDraft, setMinColumnWidthDraft] = useState(String(minColumnWidth))
@@ -129,6 +150,31 @@ export function GeneralSection({
   useEffect(() => {
     setTranscriptWindowDraft(String(transcriptWindow))
   }, [transcriptWindow])
+
+  useEffect(() => {
+    setUiFontDraft(uiFont)
+  }, [uiFont])
+
+  useEffect(() => {
+    setCodeFontDraft(codeFont)
+  }, [codeFont])
+
+  useEffect(() => {
+    setTerminalFontDraft(terminalFont)
+  }, [terminalFont])
+
+  useEffect(() => {
+    setTerminalFontSizeDraft(String(terminalFontSize))
+  }, [terminalFontSize])
+
+  function commitTerminalFontSize() {
+    const nextValue = Number(terminalFontSizeDraft)
+    if (!Number.isFinite(nextValue)) {
+      setTerminalFontSizeDraft(String(terminalFontSize))
+      return
+    }
+    setTerminalFontSize(nextValue)
+  }
 
   function commitTranscriptWindow() {
     const nextValue = Math.round(Number(transcriptWindowDraft))
@@ -348,6 +394,73 @@ export function GeneralSection({
               }}
               aria-label={SETTINGS_ROWS.widgetsPeek.title}
             />
+          </SettingsRow>
+          <SettingsRow def={SETTINGS_ROWS.uiFont} wideControl>
+            <SettingsField hint="Installed on this device. Comma-separated families are tried in order.">
+              <Input
+                type="text"
+                value={uiFontDraft}
+                onChange={(event) => setUiFontDraft(event.target.value)}
+                onBlur={() => setUiFont(uiFontDraft)}
+                onKeyDown={(event) => handleSettingsInputKeyDown(event, () => setUiFont(uiFontDraft))}
+                placeholder="Inter, Noto Sans SC"
+                spellCheck={false}
+                autoComplete="off"
+                className={cn(SETTINGS_CONTROL_CLASS, "font-mono")}
+              />
+            </SettingsField>
+          </SettingsRow>
+          <SettingsRow def={SETTINGS_ROWS.codeFont} wideControl>
+            <SettingsField hint="Used for code blocks and inline code on this device.">
+              <Input
+                type="text"
+                value={codeFontDraft}
+                onChange={(event) => setCodeFontDraft(event.target.value)}
+                onBlur={() => setCodeFont(codeFontDraft)}
+                onKeyDown={(event) => handleSettingsInputKeyDown(event, () => setCodeFont(codeFontDraft))}
+                placeholder="OpenMono, JetBrains Mono"
+                spellCheck={false}
+                autoComplete="off"
+                className={cn(SETTINGS_CONTROL_CLASS, "font-mono")}
+              />
+            </SettingsField>
+          </SettingsRow>
+          <SettingsRow def={SETTINGS_ROWS.terminalFont} wideControl>
+            <SettingsField hint="Used for embedded terminals on this device.">
+              <Input
+                type="text"
+                value={terminalFontDraft}
+                onChange={(event) => setTerminalFontDraft(event.target.value)}
+                onBlur={() => setTerminalFont(terminalFontDraft)}
+                onKeyDown={(event) => handleSettingsInputKeyDown(event, () => setTerminalFont(terminalFontDraft))}
+                placeholder="OpenMono, Cascadia Code"
+                spellCheck={false}
+                autoComplete="off"
+                className={cn(SETTINGS_CONTROL_CLASS, "font-mono")}
+              />
+            </SettingsField>
+          </SettingsRow>
+          <SettingsRow def={SETTINGS_ROWS.terminalFontSize} wideControl>
+            <SettingsField
+              hint={`${MIN_TERMINAL_FONT_SIZE}–${MAX_TERMINAL_FONT_SIZE} px${terminalFontSize === DEFAULT_TERMINAL_FONT_SIZE ? " (default)" : ""}`}
+            >
+              <Input
+                type="number"
+                min={MIN_TERMINAL_FONT_SIZE}
+                max={MAX_TERMINAL_FONT_SIZE}
+                step={1}
+                value={terminalFontSizeDraft}
+                onChange={(event) => setTerminalFontSizeDraft(event.target.value)}
+                onBlur={commitTerminalFontSize}
+                onKeyDown={(event) => handleSettingsInputKeyDown(event, commitTerminalFontSize)}
+                className={SETTINGS_NUMBER_INPUT_CLASS}
+              />
+            </SettingsField>
+          </SettingsRow>
+          <SettingsRow title="Reset fonts" description={null}>
+            <SettingsActionButton onClick={resetDeviceFonts}>
+              Reset to default
+            </SettingsActionButton>
           </SettingsRow>
         </SettingsGroup>
 

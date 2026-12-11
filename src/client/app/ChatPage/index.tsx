@@ -945,12 +945,6 @@ export function ChatPage() {
     void state.handleOpenExternal(action, editor)
   }, [state.handleOpenExternal])
 
-  // Stable so the memoized navbar can actually skip a render; an inline arrow
-  // here would be a new prop on every streamed entry.
-  const handleExportTranscript = useCallback(() => {
-    void state.handleShareChat(state.activeChatId)
-  }, [state.activeChatId, state.handleShareChat])
-
   // Same rule, for ChatInputDock: every other prop it takes is already stable,
   // so an inline arrow here was the one thing defeating its memo - and then
   // ChatInput's memo below it - on every streamed entry.
@@ -1621,10 +1615,6 @@ export function ChatPage() {
       widgetsOpen={showRightSidebar}
       onToggleWidgets={projectId ? handleToggleWidgets : undefined}
       onOpenExternal={handleOpenExternal}
-      onExportTranscript={state.activeChatId ? handleExportTranscript : undefined}
-      canExportTranscript={Boolean(state.activeChatId) && !state.isExportingStandalone}
-      isExportingTranscript={state.isExportingStandalone}
-      exportTranscriptComplete={state.standaloneShareComplete}
       editorPreset={editorPreset}
       editorCommandTemplate={editorCommandTemplate}
       platform={state.localProjects?.machine.platform}

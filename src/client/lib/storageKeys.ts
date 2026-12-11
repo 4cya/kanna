@@ -72,3 +72,6 @@ export const LEGACY_SETUP_DISMISSED_STORAGE_KEY = "kanna:setup-dismissed"
  * chat and fold, with when. See lib/turn-fold-state.ts.
  */
 export const TURN_FOLDS_STORAGE_KEY = "kanna:turn-folds"
+
+/** localStorage: this device's font choices (stores/deviceFontsStore.ts). Device-local on purpose. */
+export const DEVICE_FONTS_STORAGE_KEY = "kanna:device-fonts"
