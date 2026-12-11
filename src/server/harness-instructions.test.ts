@@ -62,7 +62,7 @@ describe("buildKannaSystemInstructions", () => {
     expect(told).toContain("If you find yourself retitling a chat because its work changed, fork it instead.")
     expect(told).not.toMatch(/ticket|checkpoint/i)
     // Every delegator turn pays for it.
-    expect(told.length).toBeLessThan(2_200)
+    expect(told.length).toBeLessThan(2_400)
   })
 
   test("what a delegator is told covers the rest, with tools that exist", () => {
@@ -71,7 +71,8 @@ describe("buildKannaSystemInstructions", () => {
     expect(told).toContain("has this chat as its parent")
     expect(told).toContain("`adopt: true` on `send_message`")
     expect(told).toContain("Several unrelated tasks in one message go to several chats.")
-    expect(told).toContain("Tell the user which chat each task went to, and link it.")
+    expect(told).toContain("After the call, tell the user in one line which chat the task went to, and link it")
+    expect(told).toContain("never end a turn on a promise")
     expect(told).toContain("Do not redo")
     expect(told).toContain("Almost always give each automation its own chat that every run reuses: a sub-chat from `create_chat`")
     expect(told).toContain("with `set_schedule`'s `newChat: false` and `chatId` pointed at it")
