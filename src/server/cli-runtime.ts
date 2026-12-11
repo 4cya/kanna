@@ -478,7 +478,10 @@ export async function runCli(argv: string[], deps: CliRuntimeDeps): Promise<CliR
 
   const started = await deps.startServer({
     ...runOptions,
-    trustProxy: isShareEnabled(runOptions.share) || cloudRuntime !== null,
+    // A --allow-host / --allow-tunnel-hosts deployment sits behind a reverse
+    // proxy (Caddy, Tailscale), so forwarded scheme/host must be trusted for
+    // origin validation to accept the public origin.
+    trustProxy: isShareEnabled(runOptions.share) || cloudRuntime !== null || runOptions.allowedHosts.length > 0 || runOptions.allowTunnelHosts,
     // A quick tunnel's hostname is known once it is up, and is allowed then.
     // A named tunnel's is the user's own: cloudflared reports it when it
     // logs its config, and until it does the tunnel's requests are answered
