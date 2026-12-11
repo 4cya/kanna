@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from "react"
-import { useNavigate } from "react-router-dom"
+import { useNavigate, useOutletContext } from "react-router-dom"
 import { ChevronDown, Search } from "lucide-react"
 import { scorePaletteItem } from "../../components/command-palette/actions"
 import { openCommandPalette } from "../../components/command-palette/CommandPalette"
@@ -13,6 +13,8 @@ import { getThreadDetailLabel } from "../../lib/thread-detail-label"
 import { flattenSidebarThreads, listedThreads, type SidebarThread } from "../../lib/thread-sections"
 import { cn } from "../../lib/utils"
 import { useChatHasDraft } from "../../stores/chatInputStore"
+import { ThreadRowMenu } from "../../components/chat-ui/sidebar/ThreadRow"
+import type { KannaState } from "../useKannaState"
 import { useSidebarStore } from "../../stores/sidebarStore"
 
 const RECENT_CHAT_LIMIT = 12
@@ -140,6 +142,7 @@ export function EmptyStateProjectChats({ projectId, activeChatId, cascadeIn = fa
   if (threads.length === 0) return null
 
   const openThread = (thread: SidebarThread) => navigate(`/chat/${thread.chatId}`)
+  const state = useOutletContext<KannaState>()
   const firstMatch = groups[0]?.threads[0]
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -210,6 +213,7 @@ export function EmptyStateProjectChats({ projectId, activeChatId, cascadeIn = fa
                 thread={thread}
                 nowMs={nowMs}
                 onSelect={openThread}
+                state={state}
               />
             ))}
           </Fragment>
@@ -223,26 +227,42 @@ export function EmptyStateProjectChats({ projectId, activeChatId, cascadeIn = fa
  * A widget row's box (1px border, 5px padding) around the palette's row
  * content: status, title, prompt preview, age.
  */
-function ProjectChatRow({ thread, nowMs, onSelect }: {
+function ProjectChatRow({ thread, nowMs, onSelect, state }: {
   thread: SidebarThread
   nowMs: number
   onSelect: (thread: SidebarThread) => void
+  state: KannaState
 }) {
   const hasDraft = useChatHasDraft(thread.chatId)
   return (
-    <button
-      type="button"
-      onClick={() => onSelect(thread)}
-      className={cn("flex w-full min-w-0 items-center gap-2 rounded-lg border border-transparent px-[5px] py-1.5 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring", ROW_HOVER_CLASS)}
+    <ThreadRowMenu
+      thread={thread}
+      editorLabel={state.editorLabel}
+      onCreateChat={state.handleCreateChat}
+      onRenameChat={state.handleRenameChat}
+      onShareChat={state.handleShareChat}
+      onCopyPath={state.handleCopyPath}
+      onOpenExternalPath={state.handleOpenExternalPath}
+      onForkChat={state.handleForkChat}
+      onToggleChatPin={state.handleToggleChatPin}
+      onArchiveChat={state.handleArchiveChat}
+      onRestoreChat={state.handleRestoreChat}
+      onDeleteChat={state.handleDeleteChat}
     >
-      <ThreadRowContent
-        thread={thread}
-        showStatus
-        showPreview
-        dimIdleTitles={false}
-        hasDraft={hasDraft}
-        detailLabel={getThreadDetailLabel(thread, "project-scoped", nowMs)}
-      />
-    </button>
+      <button
+        type="button"
+        onClick={() => onSelect(thread)}
+        className={cn("flex w-full min-w-0 items-center gap-2 rounded-lg border border-transparent px-[5px] py-1.5 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring", ROW_HOVER_CLASS)}
+      >
+        <ThreadRowContent
+          thread={thread}
+          showStatus
+          showPreview
+          dimIdleTitles={false}
+          hasDraft={hasDraft}
+          detailLabel={getThreadDetailLabel(thread, "project-scoped", nowMs)}
+        />
+      </button>
+    </ThreadRowMenu>
   )
 }
