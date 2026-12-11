@@ -41,7 +41,7 @@ import {
   Terminal,
 } from "lucide-react"
 import type { ChatMode, FsListResult, GitHubRecentReposResult, SidebarData } from "../../../shared/types"
-import { DEFAULT_NEW_PROJECTS_DIRECTORY } from "../../../shared/types"
+import { DEFAULT_NEW_PROJECTS_DIRECTORY, UI_PROVIDERS } from "../../../shared/types"
 import { REQUEST_ATTACH_FILES_EVENT } from "../../app/chatFocusPolicy"
 import type { KannaState } from "../../app/useKannaState"
 import { useComposer } from "../../hooks/useComposer"
@@ -318,6 +318,12 @@ export function CommandPalette({ state }: { state: KannaState }) {
     activeProvider: state.runtime?.provider ?? null,
     availableProviders: state.availableProviders,
   })
+  // The harnesses the palette may offer. The catalog keeps every adapter's
+  // entry, so a chat that predates the narrowing still resolves its models.
+  const uiProviders = useMemo(
+    () => state.availableProviders.filter((provider) => UI_PROVIDERS.includes(provider.id)),
+    [state.availableProviders]
+  )
 
 
   const onChatPage = Boolean(state.activeChatId)
@@ -976,7 +982,7 @@ export function CommandPalette({ state }: { state: KannaState }) {
         icon: <Box className={ICON_CLASS} />,
         run: () => pushPage({ page: "models" }),
       })
-      if (composer.canChangeProvider && state.availableProviders.length > 1) {
+      if (composer.canChangeProvider && uiProviders.length > 1) {
         list.push({
           id: "change-harness",
           title: "Switch Harness…",
@@ -1078,7 +1084,7 @@ export function CommandPalette({ state }: { state: KannaState }) {
         })
       }
       if (composer.canChangeProvider) {
-        for (const provider of state.availableProviders) {
+        for (const provider of uiProviders) {
           if (provider.id === composer.selectedProvider) continue
           const ProviderIcon = PROVIDER_ICONS[provider.id]
           list.push({
@@ -1222,13 +1228,13 @@ export function CommandPalette({ state }: { state: KannaState }) {
 
   const harnessResults = useMemo(() => {
     if (page !== "harness") return []
-    if (!trimmedQuery) return state.availableProviders
-    return state.availableProviders
+    if (!trimmedQuery) return uiProviders
+    return uiProviders
       .map((provider) => ({ provider, score: scorePaletteItem(trimmedQuery, provider.label, [provider.id]) }))
       .filter((entry) => entry.score > 0)
       .sort((left, right) => right.score - left.score)
       .map((entry) => entry.provider)
-  }, [page, state.availableProviders, trimmedQuery])
+  }, [page, uiProviders, trimmedQuery])
 
   // "Chats in <project>" sub-page, empty query: the same grouping as the
   // sidebar's Chats tab (In Progress, Review, date buckets, archived last) —

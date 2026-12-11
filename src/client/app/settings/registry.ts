@@ -28,7 +28,7 @@ export const SETTINGS_SECTIONS = [
     id: "providers",
     label: "Providers",
     icon: MessageSquareQuote as LucideIcon,
-    subtitle: "Sign-ins, the default provider, and model defaults for each harness.",
+    subtitle: "Sign-in and model defaults.",
   },
   {
     id: "skills",
@@ -230,59 +230,17 @@ export const SETTINGS_ROWS = defineRows({
   },
 
   // Providers
-  defaultProvider: {
-    sectionId: "providers",
-    title: "Default Provider",
-    description: "The harness new chats start with. A chat keeps its provider once a session exists.",
-    keywords: ["harness", "agent"],
-  },
   claudeDefaults: {
     sectionId: "providers",
     title: "Claude Code Defaults",
     description: "Defaults for new Claude Code chats.",
     keywords: ["anthropic", "model"],
   },
-  codexDefaults: {
-    sectionId: "providers",
-    title: "Codex Defaults",
-    description: "Defaults for new Codex chats.",
-    keywords: ["openai", "model"],
-  },
-  cursorDefaults: {
-    sectionId: "providers",
-    title: "Cursor Defaults",
-    description: "Defaults for new Cursor chats.",
-    keywords: ["model"],
-  },
-  grokDefaults: {
-    sectionId: "providers",
-    title: "Grok Build Defaults",
-    description: "Defaults for new Grok Build chats.",
-    keywords: ["grok", "xai", "model"],
-  },
-  antigravityDefaults: {
-    sectionId: "providers",
-    title: "Antigravity Defaults",
-    description: "Defaults for new Antigravity chats.",
-    keywords: ["antigravity", "agy", "google", "gemini", "model"],
-  },
-  piDefaults: {
-    sectionId: "providers",
-    title: "Pi Defaults",
-    description: "Defaults for new Pi chats. Pi connects through the Model Registry.",
-    keywords: ["model"],
-  },
   modelRegistry: {
     sectionId: "providers",
     title: "Model Registry",
-    description: "Model Registry endpoint and API key used by Pi and quick responses.",
+    description: "Model Registry endpoint and API key used by quick responses and voice input.",
     keywords: ["api key", "base url", "llm provider"],
-  },
-  defaultModels: {
-    sectionId: "providers",
-    title: "Default Models",
-    description: "Models shown in Pi's model picker, with a display label and the model id sent to the Model Registry endpoint.",
-    keywords: ["fave models", "pi"],
   },
 
   // This Mac (Kanna for Mac)
@@ -337,12 +295,6 @@ export const SETTINGS_ROWS = defineRows({
     title: "Terminal GPU Rendering",
     description: "Draw the embedded terminal with xterm's WebGL renderer instead of the DOM one. Faster with heavy output; falls back to the DOM renderer if the GPU context is unavailable or lost. Reopens open terminals.",
     keywords: ["terminal", "webgl", "gpu", "renderer", "performance", "acceleration", "experimental"],
-  },
-  nightlyBuilds: {
-    sectionId: "labs",
-    title: "Nightly Builds",
-    description: "Run the newest changes from main — downloaded from GitHub and built from source on this machine.",
-    keywords: ["nightly", "main", "update", "channel", "stable", "prerelease", "build"],
   },
 })
 

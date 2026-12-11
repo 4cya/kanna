@@ -52,7 +52,6 @@ import { useTerminalToggleAnimation } from "../useTerminalToggleAnimation"
 import type { AgentProvider, ChatPreview, ChatSkillsSnapshot, ChatTouchedFilesResult, ChatSchedule, SubagentActivity, TranscriptEntry } from "../../../shared/types"
 import type { KannaState } from "../useKannaState"
 import { ChatInputDock } from "./ChatInputDock"
-import { DefaultModelsDialog } from "../../components/DefaultModelsDialog"
 import { ChatTranscriptViewport, type TranscriptScrollHandle } from "./ChatTranscriptViewport"
 import { TranscriptRenderOptionsProvider, type SubmitSecrets } from "../../components/messages/render-context"
 import type { RequestSecretsToolResult, SecretsListResult } from "../../../shared/secrets"
@@ -486,7 +485,6 @@ export function ChatPage() {
   const { inputRef, syncInputHeight, transcriptPaddingBottom } = useTranscriptPaddingBottom()
   const [showScrollToBottom, setShowScrollToBottom] = useState(false)
   const [pendingTerminalCommands, setPendingTerminalCommands] = useState<Record<string, string>>({})
-  const [defaultModelsDialogOpen, setDefaultModelsDialogOpen] = useState(false)
   // While the next chat's snapshot loads there's no runtime to judge by. A
   // chat the sidebar lists is judged by the sidebar instead, which puts it to
   // the same test the snapshot will: a new chat (no message, its first name)
@@ -956,7 +954,6 @@ export function ChatPage() {
   // Same rule, for ChatInputDock: every other prop it takes is already stable,
   // so an inline arrow here was the one thing defeating its memo - and then
   // ChatInput's memo below it - on every streamed entry.
-  const handleEditModels = useCallback(() => setDefaultModelsDialogOpen(true), [])
 
   const handleRemoveTerminal = useCallback((currentProjectId: string, terminalId: string) => {
     const paneCount = useTerminalLayoutStore.getState().projects[currentProjectId]?.terminals.length ?? 0
@@ -1397,18 +1394,9 @@ export function ChatPage() {
         contextWindowSnapshot={contextWindowSnapshot}
         onSubmit={handleChatSubmit}
         onCancel={handleCancel}
-        onEditModels={handleEditModels}
         onListSkills={handleListSkills}
         oldestQueuedMessageId={state.queuedMessages[0]?.id ?? null}
         onSendQueuedNow={state.handleSteerQueuedMessage}
-      />
-      <DefaultModelsDialog
-        open={defaultModelsDialogOpen}
-        onOpenChange={setDefaultModelsDialogOpen}
-        faveModels={state.llmProvider?.faveModels ?? []}
-        onSave={(faveModels) => {
-          void state.handleWriteFaveModels(faveModels)
-        }}
       />
     </Card>
   )
@@ -1440,8 +1428,7 @@ export function ChatPage() {
     fallbackProviders: state.availableProviders,
     platform: state.localProjects?.machine.platform,
     onOpenLocalLink: handleOpenLocalLink,
-    onEditModels: handleEditModels,
-  }), [handleEditModels, handleOpenLocalLink, state.availableProviders, state.localProjects?.machine.platform, state.socket])
+  }), [handleOpenLocalLink, state.availableProviders, state.localProjects?.machine.platform, state.socket])
 
   // The chat, with the viewer beside it or over it. Over it, the chat stays
   // mounted underneath (the transcript keeps its place) but goes inert: the

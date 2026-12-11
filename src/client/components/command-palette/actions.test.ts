@@ -192,7 +192,8 @@ describe("getSettingsPaletteEntries", () => {
 
     // Sections
     expect(ids).toContain("settings-section-general")
-    expect(ids).toContain("settings-section-changelog")
+    // The upstream Changelog section is gone from this build.
+    expect(ids).not.toContain("settings-section-changelog")
 
     // Registry rows carry anchored paths
     const theme = entries.find((entry) => entry.id === "settings-row-theme")

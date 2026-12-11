@@ -10,6 +10,7 @@ import {
   type ProviderCatalogEntry,
   resolveClaudeContextWindowMaxTokens,
   resolveModelLabel,
+  UI_PROVIDERS,
 } from "../../../shared/types"
 import { Button } from "../ui/button"
 import { Textarea } from "../ui/textarea"
@@ -240,7 +241,6 @@ interface Props {
   availableProviders: ProviderCatalogEntry[]
   contextWindowSnapshot?: ContextWindowSnapshot | null
   previousPrompt?: string | null
-  onEditModels?: () => void
   /** Enumerates the selected harness's invocable skills for the "/" menu. */
   onListSkills?: (provider: AgentProvider) => Promise<ChatSkillsSnapshot>
   /** Said in place of the project: whose composer this is, when the page has two. */
@@ -298,7 +298,6 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>(function ChatInput({
   availableProviders,
   contextWindowSnapshot = null,
   previousPrompt = null,
-  onEditModels,
   onListSkills,
   placeholder: placeholderOverride,
   secondary = false,
@@ -1319,9 +1318,8 @@ const ChatInputInner = forwardRef<ChatInputHandle, Props>(function ChatInput({
   const renderHarnessMenu = (props: { showModel: boolean; className: string; style?: React.CSSProperties }) => (
     <ComposerHarnessMenu
       composer={composer}
-      availableProviders={availableProviders}
+      availableProviders={availableProviders.filter((provider) => UI_PROVIDERS.includes(provider.id))}
       onProviderChange={handleProviderChange}
-      onEditModels={onEditModels}
       contextWindow={activeContextWindow}
       {...props}
     />

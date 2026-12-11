@@ -1,19 +1,17 @@
 import { useEffect, useState } from "react"
-import { History, Loader2 } from "lucide-react"
+import { Loader2 } from "lucide-react"
 import {
   chatModeFromFlags,
   chatModeToFlags,
   DEFAULT_OPENAI_SDK_MODEL,
   DEFAULT_OPENROUTER_SDK_MODEL,
-  PROVIDERS,
+  UI_PROVIDERS,
   type AgentProvider,
   type ChatMode,
-  type GrokReasoningEffort,
   type LlmProviderKind,
 } from "../../../shared/types"
 import { AuthCard } from "../../components/auth/AuthCard"
 import { ChatPreferenceControls } from "../../components/chat-ui/ChatPreferenceControls"
-import { DefaultModelsDialog } from "../../components/DefaultModelsDialog"
 import { PROVIDER_ICONS } from "../../components/provider-icons"
 import { Button } from "../../components/ui/button"
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogTitle } from "../../components/ui/dialog"
@@ -27,7 +25,6 @@ import type { KannaState } from "../useKannaState"
 import {
   handleSettingsInputKeyDown,
   SETTINGS_CONTROL_CLASS,
-  SettingsActionButton,
   SettingsErrorBanner,
   SettingsGroup,
   SettingsGroups,
@@ -59,7 +56,6 @@ export function ProvidersSection({
     | "handleReadLlmProvider"
     | "handleWriteLlmProvider"
     | "handleValidateLlmProvider"
-    | "handleWriteFaveModels"
     | "handleWriteAppSettings"
   >
 }) {
@@ -70,9 +66,7 @@ export function ProvidersSection({
   const handleWriteAppSettings = state.handleWriteAppSettings
 
   const providerAuthSnapshot = useProviderAuthStore((store) => store.snapshot)
-  const defaultProvider = useChatPreferencesStore((store) => store.defaultProvider)
   const providerDefaults = useChatPreferencesStore((store) => store.providerDefaults)
-  const setDefaultProvider = useChatPreferencesStore((store) => store.setDefaultProvider)
   const setProviderDefaultModel = useChatPreferencesStore((store) => store.setProviderDefaultModel)
   const setProviderDefaultModelOptions = useChatPreferencesStore((store) => store.setProviderDefaultModelOptions)
   const setProviderDefaultMode = useChatPreferencesStore((store) => store.setProviderDefaultMode)
@@ -88,7 +82,6 @@ export function ProvidersSection({
   const [llmValidationStatus, setLlmValidationStatus] = useState<"idle" | "valid" | "invalid">("idle")
   const [llmValidationError, setLlmValidationError] = useState<unknown | null>(null)
   const [llmValidationDialogOpen, setLlmValidationDialogOpen] = useState(false)
-  const [defaultModelsDialogOpen, setDefaultModelsDialogOpen] = useState(false)
 
   // The section only mounts while its tab is selected and the socket is
   // connected, so a plain mount effect matches the old page-gated read.
@@ -110,13 +103,6 @@ export function ProvidersSection({
     setLlmValidationStatus("idle")
     setLlmValidationError(null)
   }, [llmProviderDraft.provider, llmProviderDraft.apiKey, llmProviderDraft.model, llmProviderDraft.baseUrl])
-
-  function handleDefaultProviderChange(nextValue: "last_used" | AgentProvider) {
-    setDefaultProvider(nextValue)
-    void handleWriteAppSettings({ defaultProvider: nextValue }).catch((error) => {
-      setProvidersError(error instanceof Error ? error.message : "Unable to save provider settings.")
-    })
-  }
 
   function handleProviderDefaultModelChange(provider: AgentProvider, model: string) {
     // The step the chat composer takes when a model is picked: options that
@@ -216,18 +202,20 @@ export function ProvidersSection({
       <SettingsGroups>
         <SettingsGroup title="Accounts">
           {providerAuthSnapshot ? (
-            providerAuthSnapshot.services.map((service) => (
-              // One surface for every account: each card drops its own
-              // box and becomes a row of the group's card, with its actions
-              // drawn as text like every other row's.
-              <AuthCard
-                key={service.service}
-                row
-                textActions
-                service={service}
-                socket={state.socket}
-              />
-            ))
+            providerAuthSnapshot.services
+              .filter((service) => UI_PROVIDERS.includes(service.service as AgentProvider))
+              .map((service) => (
+                // One surface for every account: each card drops its own
+                // box and becomes a row of the group's card, with its actions
+                // drawn as text like every other row's.
+                <AuthCard
+                  key={service.service}
+                  row
+                  textActions
+                  service={service}
+                  socket={state.socket}
+                />
+              ))
           ) : (
             <div className="flex items-center gap-3 px-4 py-3 text-sm text-muted-foreground">
               <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
@@ -236,27 +224,6 @@ export function ProvidersSection({
           )}
         </SettingsGroup>
         <SettingsGroup title="Defaults">
-          <SettingsRow def={SETTINGS_ROWS.defaultProvider} description={null}>
-            <SettingsSelect
-              value={defaultProvider}
-              onValueChange={(value) => handleDefaultProviderChange(value as "last_used" | AgentProvider)}
-            >
-              <SelectItem value="last_used">
-                <span className="flex items-center gap-2">
-                  <History className="h-4 w-4 shrink-0" />
-                  Last Used
-                </span>
-              </SelectItem>
-              {PROVIDERS.map((provider) => (
-                <SelectItem key={provider.id} value={provider.id}>
-                  <span className="flex items-center gap-2">
-                    <ProviderLogo provider={provider.id} />
-                    {provider.label}
-                  </span>
-                </SelectItem>
-              ))}
-            </SettingsSelect>
-          </SettingsRow>
 
           <SettingsRow def={SETTINGS_ROWS.claudeDefaults} description={null} icon={<ProviderLogo provider="claude" />} wideControl>
             <ChatPreferenceControls
@@ -283,124 +250,6 @@ export function ProvidersSection({
             />
           </SettingsRow>
 
-          <SettingsRow def={SETTINGS_ROWS.codexDefaults} description={null} icon={<ProviderLogo provider="codex" />} wideControl>
-            <ChatPreferenceControls
-              availableProviders={state.availableProviders}
-              selectedProvider="codex"
-              showProviderPicker={false}
-              providerLocked
-              model={providerDefaults.codex.model}
-              modelOptions={providerDefaults.codex.modelOptions}
-              onModelChange={(_, model) => {
-                handleProviderDefaultModelChange("codex", model)
-              }}
-              onModelOptionChange={(change) => {
-                if (change.type === "codexReasoningEffort") {
-                  handleProviderDefaultModelOptionsChange("codex", { reasoningEffort: change.effort })
-                } else if (change.type === "fastMode") {
-                  handleProviderDefaultModelOptionsChange("codex", { fastMode: change.fastMode })
-                }
-              }}
-              mode={chatModeFromFlags(providerDefaults.codex.planMode, providerDefaults.codex.autoPlan)}
-              onModeChange={(mode) => handleProviderDefaultModeChange("codex", mode)}
-              includeMode
-              className="justify-start flex-wrap"
-            />
-          </SettingsRow>
-
-          <SettingsRow def={SETTINGS_ROWS.cursorDefaults} description={null} icon={<ProviderLogo provider="cursor" />} wideControl>
-            <ChatPreferenceControls
-              availableProviders={state.availableProviders}
-              selectedProvider="cursor"
-              showProviderPicker={false}
-              providerLocked
-              model={providerDefaults.cursor.model}
-              modelOptions={providerDefaults.cursor.modelOptions}
-              onModelChange={(_, model) => {
-                handleProviderDefaultModelChange("cursor", model)
-              }}
-              onModelOptionChange={(change) => {
-                if (change.type === "fastMode") {
-                  handleProviderDefaultModelOptionsChange("cursor", { fastMode: change.fastMode })
-                }
-              }}
-              mode={chatModeFromFlags(providerDefaults.cursor.planMode, providerDefaults.cursor.autoPlan)}
-              className="justify-start flex-wrap"
-            />
-          </SettingsRow>
-
-          <SettingsRow def={SETTINGS_ROWS.grokDefaults} description={null} icon={<ProviderLogo provider="grok" />} wideControl>
-            <ChatPreferenceControls
-              availableProviders={state.availableProviders}
-              selectedProvider="grok"
-              showProviderPicker={false}
-              providerLocked
-              model={providerDefaults.grok.model}
-              modelOptions={providerDefaults.grok.modelOptions}
-              onModelChange={(_, model) => {
-                handleProviderDefaultModelChange("grok", model)
-              }}
-              onModelOptionChange={(change) => {
-                // Grok's effort picker reports through the codex change type
-                // (see reasoningChangeFor in ChatPreferenceControls).
-                if (change.type === "codexReasoningEffort") {
-                  handleProviderDefaultModelOptionsChange("grok", {
-                    reasoningEffort: change.effort as GrokReasoningEffort,
-                  })
-                }
-              }}
-              mode={chatModeFromFlags(providerDefaults.grok.planMode, providerDefaults.grok.autoPlan)}
-              onModeChange={(mode) => handleProviderDefaultModeChange("grok", mode)}
-              includeMode
-              className="justify-start flex-wrap"
-            />
-          </SettingsRow>
-
-          <SettingsRow def={SETTINGS_ROWS.antigravityDefaults} description={null} icon={<ProviderLogo provider="antigravity" />} wideControl>
-            <ChatPreferenceControls
-              availableProviders={state.availableProviders}
-              selectedProvider="antigravity"
-              showProviderPicker={false}
-              providerLocked
-              model={providerDefaults.antigravity.model}
-              modelOptions={providerDefaults.antigravity.modelOptions}
-              onModelChange={(_, model) => {
-                handleProviderDefaultModelChange("antigravity", model)
-              }}
-              onModelOptionChange={(change) => {
-                // Like Grok's, the effort picker reports through the codex change type.
-                if (change.type === "codexReasoningEffort") {
-                  handleProviderDefaultModelOptionsChange("antigravity", { reasoningEffort: change.effort })
-                }
-              }}
-              mode={chatModeFromFlags(providerDefaults.antigravity.planMode, providerDefaults.antigravity.autoPlan)}
-              onModeChange={(mode) => handleProviderDefaultModeChange("antigravity", mode)}
-              includeMode
-              className="justify-start flex-wrap"
-            />
-          </SettingsRow>
-
-          <SettingsRow def={SETTINGS_ROWS.piDefaults} description={null} icon={<ProviderLogo provider="pi" />} wideControl>
-            <ChatPreferenceControls
-              availableProviders={state.availableProviders}
-              selectedProvider="pi"
-              showProviderPicker={false}
-              providerLocked
-              model={providerDefaults.pi.model}
-              modelOptions={providerDefaults.pi.modelOptions}
-              onModelChange={(_, model) => {
-                handleProviderDefaultModelChange("pi", model)
-              }}
-              onModelOptionChange={(change) => {
-                if (change.type === "piReasoningEffort") {
-                  handleProviderDefaultModelOptionsChange("pi", { reasoningEffort: change.effort })
-                }
-              }}
-              onEditModels={() => setDefaultModelsDialogOpen(true)}
-              mode={chatModeFromFlags(providerDefaults.pi.planMode, providerDefaults.pi.autoPlan)}
-              className="justify-start flex-wrap"
-            />
-          </SettingsRow>
         </SettingsGroup>
 
         <SettingsGroup title="Model Registry">
@@ -426,7 +275,7 @@ export function ProvidersSection({
             </SettingsSelect>
           </SettingsRow>
           {llmProviderDraft.provider === "custom" ? (
-            <SettingsRow nested wideControl title="Base URL">
+            <SettingsRow wideControl title="Base URL">
               <Input
                 value={llmProviderDraft.baseUrl}
                 onChange={(event) => setLlmProviderDraft((current) => ({ ...current, baseUrl: event.target.value }))}
@@ -439,7 +288,7 @@ export function ProvidersSection({
               />
             </SettingsRow>
           ) : null}
-          <SettingsRow nested wideControl title="API Key">
+          <SettingsRow wideControl title="API Key">
             <Input
               type="password"
               value={llmProviderDraft.apiKey}
@@ -452,7 +301,6 @@ export function ProvidersSection({
             />
           </SettingsRow>
           <SettingsRow
-            nested
             wideControl
             title="Quick Response Model"
           >
@@ -466,15 +314,6 @@ export function ProvidersSection({
               autoComplete="off"
               className={cn(SETTINGS_CONTROL_CLASS, "font-mono")}
             />
-          </SettingsRow>
-
-          <SettingsRow
-            def={SETTINGS_ROWS.defaultModels}
-            description={null}
-          >
-            <SettingsActionButton onClick={() => setDefaultModelsDialogOpen(true)}>
-              Edit models
-            </SettingsActionButton>
           </SettingsRow>
         </SettingsGroup>
       </SettingsGroups>
@@ -493,16 +332,6 @@ export function ProvidersSection({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <DefaultModelsDialog
-        open={defaultModelsDialogOpen}
-        onOpenChange={setDefaultModelsDialogOpen}
-        faveModels={llmProvider?.faveModels ?? []}
-        onSave={(faveModels) => {
-          void state.handleWriteFaveModels(faveModels).catch((error) => {
-            setLlmProviderError(error instanceof Error ? error.message : "Unable to save Model Registry settings.")
-          })
-        }}
-      />
     </>
   )
 }

@@ -117,9 +117,6 @@ function MenuSelectRow({
   )
 }
 
-/** The "Add models…" entry in pi's model picker; not a model id. */
-const ADD_MODELS_VALUE = "__kanna_add_models__"
-
 /**
  * The harness icon with its status badges. Context nearly full: a dot in
  * Kanna's colour, top right; the footer's ring says how full. A staged change
@@ -193,7 +190,6 @@ export interface HarnessMenuBodyProps {
   onReasoningChange: (effortId: string) => void
   onFastModeChange: (fastMode: boolean) => void
   onModeChange: (mode: ChatMode) => void
-  onEditModels?: () => void
 }
 
 /**
@@ -218,7 +214,6 @@ export function HarnessMenuBody({
   onReasoningChange,
   onFastModeChange,
   onModeChange,
-  onEditModels,
 }: HarnessMenuBodyProps) {
   // Keep the catalog's order, but sink signed-out harnesses to the end so the
   // ready ones are the first reach.
@@ -234,51 +229,54 @@ export function HarnessMenuBody({
       {/* The app's segmented control, one icon per harness, plain: no track
           or outline, the segments spanning the menu. It keeps a 4px inset
           so the selected fill never runs into the menu's rounded corners.
-          Arrow keys move the selection, as in a native radio group. */}
-      <div
-        className="border-b border-border/60 px-1 py-1"
-        onKeyDown={(event) => {
-          if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return
-          event.preventDefault()
-          const index = ordered.findIndex((provider) => provider.id === selectedProvider)
-          const step = event.key === "ArrowRight" ? 1 : -1
-          const next = ordered[(index + step + ordered.length) % ordered.length]
-          if (!next) return
-          onProviderChange(next.id)
-          const buttons = event.currentTarget.querySelectorAll("button")
-          buttons[ordered.indexOf(next)]?.focus()
-        }}
-      >
-        <SegmentedControl
-          size="sm"
-          variant="plain"
-          value={selectedProvider}
-          onValueChange={onProviderChange}
-          className="flex w-full"
-          optionClassName="flex-1 justify-center"
-          options={ordered.map((provider) => {
-            const Icon = PROVIDER_ICONS[provider.id]
-            const selected = provider.id === selectedProvider
-            const signedOut = unauthenticated.has(provider.id)
-            const label = signedOut ? `${provider.label} · Sign In` : provider.label
-            return {
-              value: provider.id,
-              tooltip: label,
-              label: (
-                <span className="flex items-center">
-                  <Icon
-                    className={cn(
-                      "h-4 w-4",
-                      signedOut && !selected && "opacity-40",
-                    )}
-                  />
-                  <span className="sr-only">{label}</span>
-                </span>
-              ),
-            }
-          })}
-        />
-      </div>
+          Arrow keys move the selection, as in a native radio group.
+          With one harness there is nothing to pick, so the row is left out. */}
+      {ordered.length > 1 ? (
+        <div
+          className="border-b border-border/60 px-1 py-1"
+          onKeyDown={(event) => {
+            if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return
+            event.preventDefault()
+            const index = ordered.findIndex((provider) => provider.id === selectedProvider)
+            const step = event.key === "ArrowRight" ? 1 : -1
+            const next = ordered[(index + step + ordered.length) % ordered.length]
+            if (!next) return
+            onProviderChange(next.id)
+            const buttons = event.currentTarget.querySelectorAll("button")
+            buttons[ordered.indexOf(next)]?.focus()
+          }}
+        >
+          <SegmentedControl
+            size="sm"
+            variant="plain"
+            value={selectedProvider}
+            onValueChange={onProviderChange}
+            className="flex w-full"
+            optionClassName="flex-1 justify-center"
+            options={ordered.map((provider) => {
+              const Icon = PROVIDER_ICONS[provider.id]
+              const selected = provider.id === selectedProvider
+              const signedOut = unauthenticated.has(provider.id)
+              const label = signedOut ? `${provider.label} · Sign In` : provider.label
+              return {
+                value: provider.id,
+                tooltip: label,
+                label: (
+                  <span className="flex items-center">
+                    <Icon
+                      className={cn(
+                        "h-4 w-4",
+                        signedOut && !selected && "opacity-40",
+                      )}
+                    />
+                    <span className="sr-only">{label}</span>
+                  </span>
+                ),
+              }
+            })}
+          />
+        </div>
+      ) : null}
       {providerSwitchPending ? (
         <div className="border-b border-border/60 px-3 py-1.5 text-xs text-amber-500 dark:text-amber-400">
           {providerConfig.label} takes over on your next message
@@ -290,10 +288,7 @@ export function HarnessMenuBody({
         <MenuSelectRow
           title="Model"
           value={model}
-          onValueChange={(value) => {
-            if (value === ADD_MODELS_VALUE) onEditModels?.()
-            else onModelChange(value)
-          }}
+          onValueChange={onModelChange}
         >
           {providerConfig.models.map((candidate) => (
             <SelectItem key={candidate.id} value={candidate.id}>
@@ -302,11 +297,6 @@ export function HarnessMenuBody({
                 : candidate.label}
             </SelectItem>
           ))}
-          {/* Pi's list is the user's Default Models; this edits it. Never
-              selected: picking it opens the dialog and the value stays. */}
-          {selectedProvider === "pi" && onEditModels ? (
-            <SelectItem value={ADD_MODELS_VALUE}>Add models…</SelectItem>
-          ) : null}
         </MenuSelectRow>
         {reasoning ? (
           <MenuSelectRow title="Effort" value={reasoning.selectedId ?? ""} onValueChange={onReasoningChange}>
@@ -356,7 +346,6 @@ export function ComposerHarnessMenu({
   composer,
   availableProviders,
   onProviderChange,
-  onEditModels,
   contextWindow,
   showModel,
   disabled = false,
@@ -367,7 +356,6 @@ export function ComposerHarnessMenu({
   availableProviders: ProviderCatalogEntry[]
   /** Picks a harness; the composer routes a signed-out one through sign-in. */
   onProviderChange: (provider: AgentProvider) => void
-  onEditModels?: () => void
   contextWindow: ContextWindowSnapshot | null
   showModel: boolean
   disabled?: boolean
@@ -444,10 +432,6 @@ export function ComposerHarnessMenu({
             onReasoningChange={(effortId) => composer.setReasoningEffort(effortId)}
             onFastModeChange={(enabled) => composer.setFastMode(enabled)}
             onModeChange={(next) => composer.setMode(next)}
-            onEditModels={onEditModels ? () => {
-              setOpen(false)
-              onEditModels()
-            } : undefined}
           />
         </PopoverContent>
       ) : null}

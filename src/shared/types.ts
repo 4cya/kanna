@@ -669,6 +669,12 @@ export function withPiFaveModels(
   ))
 }
 
+/**
+ * Harnesses this build offers in its UI. The adapters for the others stay in
+ * the code; only the pickers, accounts and defaults narrow to these.
+ */
+export const UI_PROVIDERS: readonly AgentProvider[] = ["claude"]
+
 export const PROVIDERS: ProviderCatalogEntry[] = [
   {
     id: "claude",

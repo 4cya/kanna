@@ -24,7 +24,6 @@ interface ChatInputDockProps {
   contextWindowSnapshot: ContextWindowSnapshot | null
   onSubmit: KannaState["handleSend"]
   onCancel: (options?: { cascade?: boolean }) => void
-  onEditModels: () => void
   onListSkills?: (provider: AgentProvider) => Promise<ChatSkillsSnapshot>
   /** See `ChatInput`: the previewed chat's composer passes both. */
   placeholder?: string
@@ -53,7 +52,6 @@ export const ChatInputDock = memo(function ChatInputDock({
   contextWindowSnapshot,
   onSubmit,
   onCancel,
-  onEditModels,
   onListSkills,
   placeholder,
   secondary,
@@ -91,7 +89,6 @@ export const ChatInputDock = memo(function ChatInputDock({
             availableProviders={availableProviders}
             contextWindowSnapshot={contextWindowSnapshot}
             previousPrompt={previousPrompt}
-            onEditModels={onEditModels}
             onListSkills={onListSkills}
             placeholder={placeholder}
             secondary={secondary}

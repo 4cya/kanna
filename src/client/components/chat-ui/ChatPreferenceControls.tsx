@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react"
-import { Box, Brain, Gauge, ListTodo, LockOpen, Plus, Search, Sparkles } from "lucide-react"
+import { Box, Brain, Gauge, ListTodo, LockOpen, Search, Sparkles } from "lucide-react"
 import {
   resolveModelLabel,
   type AgentProvider,
@@ -192,7 +192,7 @@ function ModelPickerList({
 /**
  * A harness's models as menu rows, with the selected one marked. Shared by the
  * settings pill and the composer's harness menu, so both label Luna's Ultra
- * and offer pi's "Add models…" the same way.
+ * the same way.
  */
 export function ProviderModelList({
   provider,
@@ -200,15 +200,12 @@ export function ProviderModelList({
   model,
   modelOptions,
   onSelect,
-  onEditModels,
 }: {
   provider: AgentProvider
   providerConfig: ProviderCatalogEntry
   model: string
   modelOptions: ClaudeModelOptions | CodexModelOptions | CursorModelOptions | PiModelOptions | AntigravityModelOptions
   onSelect: (modelId: string) => void
-  /** Opens the Default Models dialog from pi's "Add models…" row. */
-  onEditModels?: () => void
 }) {
   const codexModelOptions = provider === "codex" ? modelOptions as CodexModelOptions : null
   return (
@@ -226,14 +223,6 @@ export function ProviderModelList({
           candidate.label
         )
       }
-      footer={provider === "pi" && onEditModels ? (
-        <PopoverMenuItem
-          onClick={onEditModels}
-          selected={false}
-          icon={<Plus className="h-4 w-4 text-muted-foreground" />}
-          label="Add models…"
-        />
-      ) : null}
     />
   )
 }
@@ -296,8 +285,6 @@ interface ChatPreferenceControlsProps {
   onProviderChange?: (provider: AgentProvider) => void
   onModelChange: (provider: AgentProvider, model: string) => void
   onModelOptionChange: (change: ModelOptionChange) => void
-  /** Opens the Default Models dialog from the pi model picker's "Add models…" row. */
-  onEditModels?: () => void
   mode?: ChatMode
   onModeChange?: (mode: ChatMode) => void
   includeMode?: boolean
@@ -321,7 +308,6 @@ export function ChatPreferenceControls({
   onProviderChange,
   onModelChange,
   onModelOptionChange,
-  onEditModels,
   mode = "full-access",
   onModeChange,
   includeMode = true,
@@ -420,10 +406,6 @@ export function ChatPreferenceControls({
               onModelChange(selectedProvider, modelId)
               close()
             }}
-            onEditModels={onEditModels ? () => {
-              close()
-              onEditModels()
-            } : undefined}
           />
         )}
       </InputPopover>

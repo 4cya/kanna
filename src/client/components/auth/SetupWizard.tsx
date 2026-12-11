@@ -1,7 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { useNavigate } from "react-router-dom"
 import { Check, ChevronLeft, Flower, LaptopMinimal } from "lucide-react"
-import { AUTH_SERVICE_LABELS, type AuthServiceId } from "../../../shared/types"
+import { AUTH_SERVICE_LABELS, UI_PROVIDERS, type AgentProvider, type AuthServiceId } from "../../../shared/types"
 import { cn } from "../../lib/utils"
 import { useProviderAuthStore, useSetupStatus, selectAuthService } from "../../stores/providerAuthStore"
 import { AUTH_SERVICE_ICONS } from "../provider-icons"
@@ -20,7 +20,10 @@ type SetupStep = "mac" | (typeof BASE_STEPS)[number] | "done"
 /** Auto-advance delay after a skippable step connects — long enough to see the ✓ land. */
 const AUTO_ADVANCE_MS = 900
 
-const AGENT_SERVICES: AuthServiceId[] = ["claude", "codex", "cursor"]
+// Pi has no CLI sign-in of its own, so it is not one of the account cards.
+const AGENT_SERVICES: AuthServiceId[] = UI_PROVIDERS.filter(
+  (provider): provider is Exclude<AgentProvider, "pi"> => provider !== "pi"
+)
 
 /** A title and, at most, one short line. The card under it says the rest. */
 function StepHeading({ title, description }: { title: string; description?: string }) {
@@ -316,7 +319,7 @@ export const SetupWizard = memo(function SetupWizard() {
             <>
               <StepHeading
                 title="Connect OpenRouter"
-                description="Powers Pi, chat names and commit messages."
+                description="Powers voice input and quick responses."
               />
               <SetupList className="mt-8">
                 {services.openrouter ? <AuthCard row service={services.openrouter} socket={socket} /> : null}

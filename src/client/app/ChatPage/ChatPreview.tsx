@@ -47,8 +47,6 @@ export interface ChatPreviewContext {
   platform?: NodeJS.Platform
   /** A file link in the previewed chat follows the page's rule for one. */
   onOpenLocalLink: KannaState["handleOpenLocalLink"]
-  /** Opens the page's models dialog; the composers share one. */
-  onEditModels: () => void
 }
 
 const EMPTY_TRANSCRIPT_ENTRIES: TranscriptEntry[] = []
@@ -401,7 +399,6 @@ function ChatPreviewSession({ chatId, title, projectId: sidebarProjectId, projec
           contextWindowSnapshot={contextWindowSnapshot}
           onSubmit={session.handleSend}
           onCancel={handleCancel}
-          onEditModels={context.onEditModels}
           onListSkills={handleListSkills}
           placeholder={`Message ${title}`}
           secondary
