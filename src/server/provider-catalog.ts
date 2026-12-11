@@ -93,8 +93,17 @@ export function applyClaudeSdkModels(models: readonly ClaudeSdkModelInfo[]) {
   const staticModels = PROVIDERS.find((provider) => provider.id === "claude")?.models ?? []
 
   const familyGroups = new Map<string, { rows: ClaudeSdkModelInfo[]; has1m: boolean }>()
+  const seenChannelRows = new Set<string>()
   for (const row of models) {
     const wireId = row.resolvedModel ?? row.value
+    // The same wire model reported by several channels is one picker entry:
+    // keep the first row, so a relay that repeats its catalog does not
+    // multiply entries (and labels) for the same model. Keyed by
+    // (value, wireId) so genuine version rows of a family (Mythos 5.2 vs
+    // 5.1, which share a value shape) still fold by family as before.
+    const channelKey = `${row.value}\u0000${wireId}`
+    if (seenChannelRows.has(channelKey)) continue
+    seenChannelRows.add(channelKey)
     const family = modelIdFamily(wireId)
     const group = familyGroups.get(family) ?? { rows: [], has1m: false }
     group.rows.push(row)
@@ -115,13 +124,22 @@ export function applyClaudeSdkModels(models: readonly ClaudeSdkModelInfo[]) {
     const row = group.rows.find((candidate) => modelIdFamily(candidate.value) === family) ?? group.rows[0]!
     const staticOption = staticModels.find((option) => option.id === family)
     const id = claudeFamilyEntryId(family, group.rows, row)
+    const wireId = row.resolvedModel ?? row.value
+    const channel = wireId.includes("/") ? wireId.split("/")[0] : undefined
     return {
       id,
       // A full-id entry answers to its family word too, so a composer state or
       // chat that stored "mythos" still finds the entry (on web and iOS, which
       // match by id or alias) and moves to its id.
       ...(id === family ? {} : { aliases: [family] }),
-      label: deriveModelLabel(row.resolvedModel ?? row.value),
+      label: deriveModelLabel(wireId),
+      ...(channel ? { channel } : {}),
+      // Unknown families (a relay's models) get max by default; only a static
+      // entry that lacks the flag keeps it disabled. See
+      // supportsClaudeMaxReasoningEffort in shared/types.
+      ...(staticOption
+        ? (staticOption.supportsMaxReasoningEffort ? { supportsMaxReasoningEffort: true } : {})
+        : { supportsMaxReasoningEffort: true }),
       supportsEffort: row.supportsEffort ?? staticOption?.supportsEffort ?? true,
       ...(group.has1m
         ? CLAUDE_1M_CONTEXT
@@ -129,7 +147,6 @@ export function applyClaudeSdkModels(models: readonly ClaudeSdkModelInfo[]) {
             ...(staticOption?.contextWindowTokens ? { contextWindowTokens: staticOption.contextWindowTokens } : {}),
             ...(staticOption?.apiModelSuffix ? { apiModelSuffix: staticOption.apiModelSuffix } : {}),
           }),
-      ...(staticOption?.supportsMaxReasoningEffort ? { supportsMaxReasoningEffort: true } : {}),
       ...((row.supportsFastMode ?? staticOption?.supportsFastMode) !== undefined
         ? { supportsFastMode: row.supportsFastMode ?? staticOption?.supportsFastMode }
         : {}),

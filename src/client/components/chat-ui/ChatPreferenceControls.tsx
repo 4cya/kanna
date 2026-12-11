@@ -213,16 +213,23 @@ export function ProviderModelList({
       models={providerConfig.models}
       selectedModel={model}
       onSelect={onSelect}
-      renderLabel={(candidate) =>
-        candidate.id === "gpt-5.6-luna" && codexModelOptions?.reasoningEffort === "ultra" ? (
-          <>
-            {candidate.label}{" "}
-            <span className="text-xs font-normal text-muted-foreground">Ultra → Max</span>
-          </>
-        ) : (
-          candidate.label
-        )
-      }
+      renderLabel={(candidate) => (
+        <>
+          {candidate.channel ? (
+            <span className="mr-1.5 rounded bg-muted px-1 py-px text-[10px] font-medium text-muted-foreground">
+              {candidate.channel}
+            </span>
+          ) : null}
+          {candidate.id === "gpt-5.6-luna" && codexModelOptions?.reasoningEffort === "ultra" ? (
+            <>
+              {candidate.label}{" "}
+              <span className="text-xs font-normal text-muted-foreground">Ultra → Max</span>
+            </>
+          ) : (
+            candidate.label
+          )}
+        </>
+      )}
     />
   )
 }

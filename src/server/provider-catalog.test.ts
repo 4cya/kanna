@@ -488,4 +488,39 @@ describe("provider catalog normalization", () => {
     // though the stored preference keeps the choice (normalizeClaudeFastMode).
     expect(normalizeClaudeModelOptions("claude-nova-9", { claude: { reasoningEffort: "high", fastMode: true } }).fastMode).toBe(false)
   })
+
+  test("a wire model repeated across channels folds to one entry, and unknown families keep max", () => {
+    expect(applyClaudeSdkModels([
+      { value: "muse-a", resolvedModel: "muse-ember-1.1-free", displayName: "Muse Ember 1.1 Free" },
+      { value: "muse-b", resolvedModel: "muse-ember-1.1-free", displayName: "Muse Ember 1.1 Free" },
+      { value: "opus", resolvedModel: "claude-opus-5", displayName: "Opus", supportsEffort: true },
+    ])).toBe(true)
+
+    const claude = SERVER_PROVIDERS.find((provider) => provider.id === "claude")
+    const labels = claude?.models.map((model) => model.label) ?? []
+    // The repeated wire model is reported once, not once per channel.
+    expect(labels.filter((label) => label.startsWith("Muse"))).toEqual(["Muse Ember 1.1 Free"])
+    expect(labels).toContain("Opus 5")
+    // Unknown families default to max; the known opus entry keeps its flag.
+    const unknown = claude?.models.find((model) => model.id === "muse-ember-1.1-free")
+    expect(unknown?.supportsMaxReasoningEffort).toBe(true)
+    expect(claude?.models.find((model) => model.id === "opus")?.supportsMaxReasoningEffort).toBe(true)
+  })
+
+  test("the channel prefix is kept apart from the label, for the picker only", () => {
+    expect(applyClaudeSdkModels([
+      { value: "cloudlob/muse-ember-1.1-free", resolvedModel: "cloudlob/muse-ember-1.1-free", displayName: "Muse Ember 1.1 Free" },
+      { value: "opencode-go-760408172/muse-ember-1.1-free", resolvedModel: "opencode-go-760408172/muse-ember-1.1-free", displayName: "Muse Ember 1.1 Free" },
+    ])).toBe(true)
+
+    const claude = SERVER_PROVIDERS.find((provider) => provider.id === "claude")
+    const muse = (claude?.models ?? []).filter((model) => model.label === "Muse Ember 1.1 Free")
+    // Labels stay short (the trigger resolves through them); the picker
+    // distinguishes the two channels by the separate channel field.
+    expect(muse.map((model) => model.channel)).toEqual(["cloudlob", "opencode-go-760408172"])
+    expect(muse.map((model) => model.id)).toEqual([
+      "cloudlob/muse-ember-1.1-free",
+      "opencode-go-760408172/muse-ember-1.1-free",
+    ])
+  })
 })

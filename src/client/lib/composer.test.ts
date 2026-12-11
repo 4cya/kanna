@@ -205,6 +205,17 @@ describe("deriveComposerOptionControls", () => {
     expect(max?.disabled).toBe(!supportsClaudeMaxReasoningEffort(opus.id))
   })
 
+  test("a relay model outside the static catalog keeps max enabled", () => {
+    const controls = deriveComposerOptionControls(
+      claudeState({ model: "muse-ember-1.1-free" }),
+      claudeConfig
+    )
+
+    const max = controls.reasoning?.options.find((option) => option.id === "max")
+    expect(max?.disabled).toBe(false)
+    expect(supportsClaudeMaxReasoningEffort("muse-ember-1.1-free")).toBe(true)
+  })
+
   test("grok exposes reasoning and plan mode, not auto-plan or fast mode", () => {
     const grokModel = grokConfig.models[0]!
     const controls = deriveComposerOptionControls(

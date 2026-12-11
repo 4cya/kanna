@@ -261,7 +261,13 @@ export interface ScheduleRun {
 
 export interface ProviderModelOption {
   id: string
+  /** Display name. The picker shows the channel separately; the trigger does not. */
   label: string
+  /**
+   * Relay channel prefix of the wire id (`cloudlob`, `opencode-go-760408172`),
+   * when the row's value carried one. Shown only in the model picker.
+   */
+  channel?: string
   supportsEffort: boolean
   aliases?: readonly string[]
   supportedReasoningEfforts?: readonly CodexReasoningEffortOption[]
@@ -1067,7 +1073,13 @@ export function normalizeAntigravityReasoningEffort(
 }
 
 export function supportsClaudeMaxReasoningEffort(modelId: string): boolean {
-  return Boolean(getClaudeModelOption(modelId)?.supportsMaxReasoningEffort)
+  const option = getClaudeModelOption(modelId)
+  // A live-catalog model with no static entry (a relay's model, a new family)
+  // is assumed to accept max — the CLI accepts it, and disabling it would
+  // silently downgrade the user's choice. Only a static entry that
+  // explicitly lacks the flag disables it.
+  if (!option) return true
+  return Boolean(option.supportsMaxReasoningEffort)
 }
 
 /**
