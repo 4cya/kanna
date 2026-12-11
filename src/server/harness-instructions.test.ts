@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { KANNA_CHAT_LINK_INSTRUCTIONS } from "../shared/chat-links"
-import { buildKannaSystemInstructions, buildKannaSystemMessage, buildKannaToolCliInstructions, KANNA_DELEGATOR_INSTRUCTIONS, KANNA_ORCHESTRATION_INSTRUCTIONS, KANNA_VISUALIZATION_INSTRUCTIONS } from "./harness-instructions"
+import { buildKannaSystemInstructions, buildKannaSystemMessage, buildKannaToolCliInstructions, KANNA_DELEGATOR_INSTRUCTIONS, KANNA_ORCHESTRATION_INSTRUCTIONS, KANNA_TURN_RULES_INSTRUCTIONS, KANNA_VISUALIZATION_INSTRUCTIONS } from "./harness-instructions"
 import { kannaCliCommand } from "./secrets"
 import { KANNA_TOOL_DESCRIPTION_LIMIT, KANNA_TOOL_NAMES, kannaToolSpecs } from "./kanna-tools"
 import { SHOW_VISUALIZATION_TOOL } from "./kanna-visualization-tool"
@@ -17,6 +17,9 @@ describe("buildKannaSystemInstructions", () => {
   test("explains the chat tools only to a harness that has them", () => {
     expect(buildKannaSystemInstructions()).toContain(KANNA_ORCHESTRATION_INSTRUCTIONS)
     expect(buildKannaSystemInstructions({ tools: false })).not.toContain("create_chat")
+    // The turn rule is not about the chat tools, so it rides even without them.
+    expect(buildKannaSystemInstructions({ tools: false })).toContain(KANNA_TURN_RULES_INSTRUCTIONS)
+    expect(buildKannaSystemInstructions()).toContain(KANNA_TURN_RULES_INSTRUCTIONS)
     expect(buildKannaSystemMessage({ tools: false })).not.toContain("create_chat")
   })
 
@@ -72,7 +75,6 @@ describe("buildKannaSystemInstructions", () => {
     expect(told).toContain("`adopt: true` on `send_message`")
     expect(told).toContain("Several unrelated tasks in one message go to several chats.")
     expect(told).toContain("After the call, tell the user in one line which chat the task went to, and link it")
-    expect(told).toContain("never end a turn on a promise")
     expect(told).toContain("Do not redo")
     expect(told).toContain("Almost always give each automation its own chat that every run reuses: a sub-chat from `create_chat`")
     expect(told).toContain("with `set_schedule`'s `newChat: false` and `chatId` pointed at it")

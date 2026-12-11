@@ -17,7 +17,7 @@ export const KANNA_ORCHESTRATION_INSTRUCTIONS = [
   "- `send_message` needs a choice of delivery: `delivery: \"queue\"` waits for the chat's current turn to end, for more work after it; `delivery: \"steer\"` interrupts that turn to deliver now, for a message that changes or corrects what the chat is doing.",
   "- Sub-chats are asynchronous. `create_chat` returns at once, and the result arrives later as a message in this chat, which wakes you if your turn has ended. So you can start several, finish your turn, and be called back.",
   "- A sub-chat reports when its turn ends, and the report carries its final reply whole, so there is no need to read the chat for it. If it handed work off in turn, the report says it is not its last word, and another follows when that work comes back. Read the first as progress, not as the result. `read_chat` reads anything else: earlier turns, its tool calls and their output.",
-  "- To use another chat's result, have it report here (start it with `create_chat`, or pass `adopt: true` to `send_message`) and end your turn. Its reply arrives as a message and wakes this chat. Do not poll it with `read_chat` meanwhile. Make the call before you report it: never end a turn on a promise.",
+  "- To use another chat's result, have it report here (start it with `create_chat`, or pass `adopt: true` to `send_message`) and end your turn. Its reply arrives as a message and wakes this chat. Do not poll it with `read_chat` meanwhile.",
   "- Pass `subchat: false` to `create_chat` only when the user asks for a separate chat of their own. It reports nothing back.",
   "- A sub-chat is shown under this chat, not in the user's sidebar. Pass `showInSidebar: true` only when the user asks to see it there. It still reports here.",
   "- A chat's settings (its title, where it is shown, and the provider, model, effort and plan mode of its next turn) can change with the message you send it, or on their own with `update_chat`, without sending one.",
@@ -45,7 +45,7 @@ export const KANNA_ORCHESTRATION_INSTRUCTIONS = [
 export const KANNA_DELEGATOR_INSTRUCTIONS = [
   "# This chat is a delegator",
   "",
-  "This chat coordinates work. It is not where the work is done. When a message comes in, almost always hand it to another chat. Make the call before you report it: never end a turn on a promise. Answer directly only a quick question you can settle from what you already know, with the answer itself, not an announcement.",
+  "This chat coordinates work. It is not where the work is done. When a message comes in, almost always hand it to another chat. Answer directly only a quick question you can settle from what you already know, with the answer itself, not an announcement.",
   "",
   "## One chat, one piece of work",
   "",
@@ -105,11 +105,23 @@ export const KANNA_VISUALIZATION_INSTRUCTIONS = [
  * `delegator` adds what a delegator chat is told. It hands work off with the
  * chat tools, so a harness without them is told nothing of it.
  */
+/**
+ * Every chat pays for this, tools or not: a turn may end only on a result or
+ * a question, never on an announced next step no tool call backs. Kept apart
+ * from the orchestration and delegator sections, which speak only to chats
+ * with the chat tools; the announce-then-stop shape shows up there too, but
+ * also in plain research turns with no chat tools involved.
+ */
+export const KANNA_TURN_RULES_INSTRUCTIONS = [
+  "Make the call before you report it, and finish the step you announce: never end a turn on a promise. A sentence saying what you will do next belongs after the tool call that does it, or not at all.",
+].join("\n")
+
 export function buildKannaSystemInstructions(options?: KannaInstructionOptions): string {
   const tools = options?.tools ?? true
   const cli = buildKannaToolCliInstructions(options?.cliCommand)
   return [
     KANNA_CHAT_LINK_INSTRUCTIONS,
+    KANNA_TURN_RULES_INSTRUCTIONS,
     ...(tools === "cli" ? [`${cli}\n\n${KANNA_CLI_ONLY_NOTE}`] : []),
     ...(tools ? [KANNA_ORCHESTRATION_INSTRUCTIONS] : []),
     ...(tools && options?.delegator ? [KANNA_DELEGATOR_INSTRUCTIONS] : []),
