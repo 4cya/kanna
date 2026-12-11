@@ -1997,6 +1997,10 @@ export interface SubagentTaskToolCall
 export interface McpGenericToolCall
   extends ToolCallBase<"mcp_generic", { server: string; tool: string; payload?: Record<string, unknown> }> { }
 
+/** A paid/external MCP call held for the user's go-ahead before it runs. */
+export interface ToolApprovalToolCall
+  extends ToolCallBase<"tool_approval", { server: string; tool: string; payload?: Record<string, unknown> }> { }
+
 export interface DisplayToolCall
   extends ToolCallBase<"display", { payload: Record<string, unknown> }> { }
 
@@ -2035,6 +2039,7 @@ export type NormalizedToolCall =
   | DeleteFileToolCall
   | SubagentTaskToolCall
   | McpGenericToolCall
+  | ToolApprovalToolCall
   | UnknownToolCall
   | DisplayToolCall
   | ChatToolCall
@@ -2573,10 +2578,17 @@ export interface ExitPlanModeToolResult {
   discarded?: boolean
 }
 
+export interface ToolApprovalToolResult {
+  confirmed?: boolean
+  message?: string
+  discarded?: boolean
+}
+
 /** Per-kind hydrated result payloads; kinds not listed hydrate with `unknown`. */
 interface HydratedToolResultOverrides {
   ask_user_question: AskUserQuestionToolResult
   exit_plan_mode: ExitPlanModeToolResult
+  tool_approval: ToolApprovalToolResult
   request_secrets: RequestSecretsToolResult
   read_file: ReadFileToolResult | string
 }
@@ -2982,7 +2994,7 @@ export interface ResolvedChatReadAnchor {
 
 export interface PendingToolSnapshot {
   toolUseId: string
-  toolKind: "ask_user_question" | "exit_plan_mode" | "request_secrets"
+  toolKind: "ask_user_question" | "exit_plan_mode" | "tool_approval" | "request_secrets"
   /** One line of what the tool is asking; see `SidebarChatRow.pendingUserInputPreview`. */
   preview?: string
 }

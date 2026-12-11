@@ -8,6 +8,7 @@ import { AccountInfoMessage } from "../components/messages/AccountInfoMessage"
 import { TextMessage } from "../components/messages/TextMessage"
 import { AskUserQuestionMessage } from "../components/messages/AskUserQuestionMessage"
 import { ExitPlanModeMessage } from "../components/messages/ExitPlanModeMessage"
+import { ToolApprovalMessage } from "../components/messages/ToolApprovalMessage"
 import { RequestSecretsMessage } from "../components/messages/RequestSecretsMessage"
 import { TodoWriteMessage } from "../components/messages/TodoWriteMessage"
 import { ToolCallMessage } from "../components/messages/ToolCallMessage"
@@ -51,6 +52,7 @@ export interface ResolvedSingleTranscriptRow {
   isFirstAccount: boolean
   isLatestAskUserQuestion: boolean
   isLatestExitPlanMode: boolean
+  isLatestToolApproval: boolean
   isLatestTodoWrite: boolean
   hideResult: boolean
   isFinalStatus: boolean
@@ -147,7 +149,7 @@ function isCollapsibleToolCall(message: HydratedTranscriptMessage) {
   if (message.kind !== "tool") return false
   // A chat's card or a schedule's stands on its own like a chart does: folded
   // into "3 tool calls" it would hide the one thing it is there to show.
-  if (message.toolKind === "ask_user_question" || message.toolKind === "display" || message.toolKind === "request_secrets") return false
+  if (message.toolKind === "ask_user_question" || message.toolKind === "tool_approval" || message.toolKind === "display" || message.toolKind === "request_secrets") return false
   if (isChatToolCall(message) || isScheduleToolCall(message)) return false
   const toolName = (message as ProcessedToolCall).toolName
   return !SPECIAL_TOOL_NAME_SET.has(toolName)
@@ -496,6 +498,7 @@ function isResolvedTranscriptRowUnchanged(left: ResolvedTranscriptRow, right: Re
       && left.isFirstAccount === right.isFirstAccount
       && left.isLatestAskUserQuestion === right.isLatestAskUserQuestion
       && left.isLatestExitPlanMode === right.isLatestExitPlanMode
+      && left.isLatestToolApproval === right.isLatestToolApproval
       && left.isLatestTodoWrite === right.isLatestTodoWrite
       && left.hideResult === right.hideResult
       && left.isFinalStatus === right.isFinalStatus
@@ -578,6 +581,7 @@ interface TranscriptSingleRowProps {
   isFirstAccount: boolean
   isLatestAskUserQuestion: boolean
   isLatestExitPlanMode: boolean
+  isLatestToolApproval: boolean
   isLatestTodoWrite: boolean
   hideResult: boolean
   isFinalStatus: boolean
@@ -594,6 +598,7 @@ interface TranscriptSingleRowProps {
     answers: AskUserQuestionAnswerMap
   ) => void
   onExitPlanModeConfirm: (toolUseId: string, confirmed: boolean, clearContext?: boolean, message?: string) => void
+  onToolApprovalRespond: (toolUseId: string, confirmed: boolean, message?: string) => void
 }
 
 const TranscriptSingleRow = memo(function TranscriptSingleRow({
@@ -609,6 +614,7 @@ const TranscriptSingleRow = memo(function TranscriptSingleRow({
   isFirstAccount,
   isLatestAskUserQuestion,
   isLatestExitPlanMode,
+  isLatestToolApproval,
   isLatestTodoWrite,
   hideResult,
   isFinalStatus,
@@ -619,6 +625,7 @@ const TranscriptSingleRow = memo(function TranscriptSingleRow({
   endsFold,
   onAskUserQuestionSubmit,
   onExitPlanModeConfirm,
+  onToolApprovalRespond,
 }: TranscriptSingleRowProps) {
   let rendered: React.ReactNode = null
 
@@ -680,6 +687,17 @@ const TranscriptSingleRow = memo(function TranscriptSingleRow({
               message={message}
               onConfirm={onExitPlanModeConfirm}
               isLatest={isLatestExitPlanMode}
+            />
+          )
+          break
+        }
+        if (message.toolKind === "tool_approval") {
+          rendered = (
+            <ToolApprovalMessage
+              key={message.id}
+              message={message}
+              onRespond={onToolApprovalRespond}
+              isLatest={isLatestToolApproval}
             />
           )
           break
@@ -753,6 +771,7 @@ const TranscriptSingleRow = memo(function TranscriptSingleRow({
   && prev.isFirstAccount === next.isFirstAccount
   && prev.isLatestAskUserQuestion === next.isLatestAskUserQuestion
   && prev.isLatestExitPlanMode === next.isLatestExitPlanMode
+  && prev.isLatestToolApproval === next.isLatestToolApproval
   && prev.isLatestTodoWrite === next.isLatestTodoWrite
   && prev.hideResult === next.hideResult
   && prev.isFinalStatus === next.isFinalStatus
@@ -868,6 +887,7 @@ export function buildResolvedTranscriptRows(
       isFirstAccount: renderState.isFirstAccount,
       isLatestAskUserQuestion: item.message.id === latestToolIds.AskUserQuestion,
       isLatestExitPlanMode: item.message.id === latestToolIds.ExitPlanMode,
+      isLatestToolApproval: item.message.id === latestToolIds.tool_approval,
       isLatestTodoWrite: renderState.isLatestTodoWrite,
       hideResult: renderState.hideResult,
       isFinalStatus: renderState.isFinalStatus,
@@ -916,6 +936,7 @@ interface KannaTranscriptRowProps {
     answers: AskUserQuestionAnswerMap
   ) => void
   onExitPlanModeConfirm: (toolUseId: string, confirmed: boolean, clearContext?: boolean, message?: string) => void
+  onToolApprovalRespond: (toolUseId: string, confirmed: boolean, message?: string) => void
 }
 
 export const KannaTranscriptRow = memo(function KannaTranscriptRow({
@@ -926,6 +947,7 @@ export const KannaTranscriptRow = memo(function KannaTranscriptRow({
   onTurnFoldToggle,
   onAskUserQuestionSubmit,
   onExitPlanModeConfirm,
+  onToolApprovalRespond,
 }: KannaTranscriptRowProps) {
   if (row.kind === "fold-chat-card") {
     return <TurnFoldChatCard card={row.card} />
@@ -971,6 +993,7 @@ export const KannaTranscriptRow = memo(function KannaTranscriptRow({
       isFirstAccount={row.isFirstAccount}
       isLatestAskUserQuestion={row.isLatestAskUserQuestion}
       isLatestExitPlanMode={row.isLatestExitPlanMode}
+      isLatestToolApproval={row.isLatestToolApproval}
       isLatestTodoWrite={row.isLatestTodoWrite}
       hideResult={row.hideResult}
       isFinalStatus={row.isFinalStatus}
@@ -981,6 +1004,7 @@ export const KannaTranscriptRow = memo(function KannaTranscriptRow({
       endsFold={row.endsFold}
       onAskUserQuestionSubmit={onAskUserQuestionSubmit}
       onExitPlanModeConfirm={onExitPlanModeConfirm}
+      onToolApprovalRespond={onToolApprovalRespond}
     />
   )
 }, (prev, next) => {
@@ -992,6 +1016,7 @@ export const KannaTranscriptRow = memo(function KannaTranscriptRow({
   if (prev.onTurnFoldToggle !== next.onTurnFoldToggle) return false
   if (prev.onAskUserQuestionSubmit !== next.onAskUserQuestionSubmit) return false
   if (prev.onExitPlanModeConfirm !== next.onExitPlanModeConfirm) return false
+  if (prev.onToolApprovalRespond !== next.onToolApprovalRespond) return false
   if (prev.row.kind !== next.row.kind) return false
   if (prev.row.id !== next.row.id) return false
 

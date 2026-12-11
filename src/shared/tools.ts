@@ -10,7 +10,19 @@ import type {
   NormalizedToolCall,
   ReadFileToolResult,
   TodoItem,
+  ToolApprovalToolResult,
 } from "./types"
+
+/**
+ * MCP calls that cost money or reach the outside world, so a session must not
+ * fire them unasked: they wait in `canUseTool` for the user's approval in the
+ * chat. Matched on the SDK's `mcp__<server>__<tool>` name; a renamed MCP tool
+ * simply is not gated.
+ */
+export const TOOL_APPROVAL_MCP_TOOLS: ReadonlySet<string> = new Set([
+  "mcp__magpie-image__generate_image",
+  "mcp__magpie-image__generate_video",
+])
 
 /** The Kanna tools whose call is drawn as a card for the chat they started or messaged. */
 export const CHAT_TOOL_NAMES: readonly string[] = ["create_chat", "fork_chat", "send_message"]
@@ -200,7 +212,9 @@ export function normalizeToolCall(args: {
   if (mcpMatch) {
     return {
       kind: "tool",
-      toolKind: "mcp_generic",
+      // A gated tool keeps its mcp_generic shape under the approval kind, so
+      // the pending row renders the call itself plus the approve buttons.
+      toolKind: TOOL_APPROVAL_MCP_TOOLS.has(toolName) ? "tool_approval" : "mcp_generic",
       toolName,
       toolId,
       input: {
@@ -361,6 +375,14 @@ export function hydrateToolResult(tool: NormalizedToolCall, raw: unknown): Hydra
         message: typeof record?.message === "string" ? record.message : undefined,
         ...(record?.discarded === true ? { discarded: true } : {}),
       } satisfies ExitPlanModeToolResult
+    }
+    case "tool_approval": {
+      const record = asRecord(parsed)
+      return {
+        confirmed: typeof record?.confirmed === "boolean" ? record.confirmed : undefined,
+        message: typeof record?.message === "string" ? record.message : undefined,
+        ...(record?.discarded === true ? { discarded: true } : {}),
+      } satisfies ToolApprovalToolResult
     }
     case "request_secrets": {
       const record = asRecord(parsed)

@@ -292,7 +292,7 @@ export function HarnessMenuBody({
         >
           {providerConfig.models.map((candidate) => (
             <SelectItem key={candidate.id} value={candidate.id}>
-              {candidate.channel ? <span className="mr-1.5 rounded bg-muted px-1 py-px text-[10px] font-medium text-muted-foreground">{candidate.channel}</span> : null}
+              {candidate.channel ? <span title={candidate.channel} className="mr-1.5 inline-block max-w-32 truncate align-middle rounded bg-muted px-1 py-px text-[10px] font-medium text-muted-foreground">{candidate.channel}</span> : null}
               {candidate.id === "gpt-5.6-luna" && (modelOptions as CodexModelOptions).reasoningEffort === "ultra"
                 ? `${candidate.label} (Ultra → Max)`
                 : candidate.label}

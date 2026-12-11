@@ -1,36 +1,24 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { Loader2 } from "lucide-react"
 import {
   chatModeFromFlags,
   chatModeToFlags,
-  DEFAULT_OPENAI_SDK_MODEL,
-  DEFAULT_OPENROUTER_SDK_MODEL,
   UI_PROVIDERS,
   type AgentProvider,
   type ChatMode,
-  type LlmProviderKind,
 } from "../../../shared/types"
 import { AuthCard } from "../../components/auth/AuthCard"
 import { ChatPreferenceControls } from "../../components/chat-ui/ChatPreferenceControls"
 import { PROVIDER_ICONS } from "../../components/provider-icons"
-import { Button } from "../../components/ui/button"
-import { Dialog, DialogBody, DialogContent, DialogFooter, DialogTitle } from "../../components/ui/dialog"
-import { Input } from "../../components/ui/input"
-import { SelectItem } from "../../components/ui/select"
 import { applyModelToComposerState } from "../../lib/composer"
-import { cn } from "../../lib/utils"
 import { useChatPreferencesStore, type ComposerState } from "../../stores/chatPreferencesStore"
 import { useProviderAuthStore } from "../../stores/providerAuthStore"
 import type { KannaState } from "../useKannaState"
 import {
-  handleSettingsInputKeyDown,
-  SETTINGS_CONTROL_CLASS,
   SettingsErrorBanner,
   SettingsGroup,
   SettingsGroups,
-  SettingsNotice,
   SettingsRow,
-  SettingsSelect,
 } from "./shared"
 import { SETTINGS_ROWS } from "./registry"
 
@@ -39,12 +27,6 @@ function ProviderLogo({ provider }: { provider: AgentProvider }) {
   return <Icon className="h-4 w-4 shrink-0" />
 }
 
-const QUICK_RESPONSE_PROVIDER_OPTIONS: Array<{ value: LlmProviderKind; label: string }> = [
-  { value: "openai", label: "OpenAI" },
-  { value: "openrouter", label: "OpenRouter" },
-  { value: "custom", label: "Custom" },
-]
-
 export function ProvidersSection({
   state,
 }: {
@@ -52,17 +34,9 @@ export function ProvidersSection({
     KannaState,
     | "socket"
     | "availableProviders"
-    | "llmProvider"
-    | "handleReadLlmProvider"
-    | "handleWriteLlmProvider"
-    | "handleValidateLlmProvider"
     | "handleWriteAppSettings"
   >
 }) {
-  const llmProvider = state.llmProvider
-  const handleReadLlmProvider = state.handleReadLlmProvider
-  const handleWriteLlmProvider = state.handleWriteLlmProvider
-  const handleValidateLlmProvider = state.handleValidateLlmProvider
   const handleWriteAppSettings = state.handleWriteAppSettings
 
   const providerAuthSnapshot = useProviderAuthStore((store) => store.snapshot)
@@ -72,37 +46,6 @@ export function ProvidersSection({
   const setProviderDefaultMode = useChatPreferencesStore((store) => store.setProviderDefaultMode)
 
   const [providersError, setProvidersError] = useState<string | null>(null)
-  const [llmProviderDraft, setLlmProviderDraft] = useState({
-    provider: "openai" as LlmProviderKind,
-    apiKey: "",
-    model: "",
-    baseUrl: "",
-  })
-  const [llmProviderError, setLlmProviderError] = useState<string | null>(null)
-  const [llmValidationStatus, setLlmValidationStatus] = useState<"idle" | "valid" | "invalid">("idle")
-  const [llmValidationError, setLlmValidationError] = useState<unknown | null>(null)
-  const [llmValidationDialogOpen, setLlmValidationDialogOpen] = useState(false)
-
-  // The section only mounts while its tab is selected and the socket is
-  // connected, so a plain mount effect matches the old page-gated read.
-  useEffect(() => {
-    void handleReadLlmProvider()
-  }, [handleReadLlmProvider])
-
-  useEffect(() => {
-    if (!llmProvider) return
-    setLlmProviderDraft({
-      provider: llmProvider.provider,
-      apiKey: llmProvider.apiKey,
-      model: llmProvider.model,
-      baseUrl: llmProvider.baseUrl,
-    })
-  }, [llmProvider])
-
-  useEffect(() => {
-    setLlmValidationStatus("idle")
-    setLlmValidationError(null)
-  }, [llmProviderDraft.provider, llmProviderDraft.apiKey, llmProviderDraft.model, llmProviderDraft.baseUrl])
 
   function handleProviderDefaultModelChange(provider: AgentProvider, model: string) {
     // The step the chat composer takes when a model is picked: options that
@@ -141,60 +84,6 @@ export function ProvidersSection({
       setProvidersError(error instanceof Error ? error.message : "Unable to save provider settings.")
     })
   }
-
-  async function commitLlmProvider(nextValue = llmProviderDraft) {
-    try {
-      setLlmProviderError(null)
-      await handleWriteLlmProvider(nextValue)
-      const validation = await handleValidateLlmProvider(nextValue)
-      setLlmValidationStatus(validation.ok ? "valid" : "invalid")
-      setLlmValidationError(validation.error)
-    } catch (error) {
-      const fallbackError = error instanceof Error
-        ? { name: error.name, message: error.message }
-        : error
-      setLlmValidationStatus("invalid")
-      setLlmValidationError(fallbackError)
-      setLlmProviderError(error instanceof Error ? error.message : "Unable to save Model Registry settings.")
-    }
-  }
-
-  function handleLlmProviderSelection(nextProvider: LlmProviderKind) {
-    const nextDraft = {
-      ...llmProviderDraft,
-      provider: nextProvider,
-      model: nextProvider === "openai"
-        ? DEFAULT_OPENAI_SDK_MODEL
-        : nextProvider === "openrouter"
-          ? DEFAULT_OPENROUTER_SDK_MODEL
-          : llmProviderDraft.model,
-      baseUrl: nextProvider === "custom" ? llmProviderDraft.baseUrl : "",
-    }
-    setLlmProviderDraft(nextDraft)
-    void commitLlmProvider(nextDraft)
-  }
-
-  const llmValidationErrorText = llmValidationError ? JSON.stringify(llmValidationError, null, 2) : ""
-  // No subtitle, only the result of checking the credentials once there is one.
-  const llmValidationDescription = llmValidationStatus === "valid" ? (
-    <span className="font-medium text-emerald-600 dark:text-emerald-400">Credentials valid & saved</span>
-  ) : llmValidationStatus === "invalid" ? (
-    <span className="font-medium text-destructive">
-      Credentials invalid.
-      {llmValidationError ? (
-        <>
-          {" "}
-          <button
-            type="button"
-            onClick={() => setLlmValidationDialogOpen(true)}
-            className="underline underline-offset-2 transition-colors hover:opacity-70"
-          >
-            See error
-          </button>
-        </>
-      ) : null}
-    </span>
-  ) : null
 
   return (
     <>
@@ -252,86 +141,7 @@ export function ProvidersSection({
 
         </SettingsGroup>
 
-        <SettingsGroup title="Model Registry">
-          {llmProviderError || llmProvider?.warning ? (
-            <div className="space-y-3 p-4">
-              {llmProviderError ? <SettingsNotice>{llmProviderError}</SettingsNotice> : null}
-              {llmProvider?.warning ? <SettingsNotice tone="warning">{llmProvider.warning}</SettingsNotice> : null}
-            </div>
-          ) : null}
-          {/* Provider, endpoint, key and model each get a titled row, as in
-              iOS Settings: with no field frames, a stack of bare inputs in
-              one row left nothing to say which was which once filled. */}
-          <SettingsRow def={SETTINGS_ROWS.modelRegistry} description={llmValidationDescription}>
-            <SettingsSelect
-              value={llmProviderDraft.provider}
-              onValueChange={(value) => handleLlmProviderSelection(value as LlmProviderKind)}
-            >
-              {QUICK_RESPONSE_PROVIDER_OPTIONS.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SettingsSelect>
-          </SettingsRow>
-          {llmProviderDraft.provider === "custom" ? (
-            <SettingsRow wideControl title="Base URL">
-              <Input
-                value={llmProviderDraft.baseUrl}
-                onChange={(event) => setLlmProviderDraft((current) => ({ ...current, baseUrl: event.target.value }))}
-                onBlur={() => void commitLlmProvider()}
-                onKeyDown={(event) => handleSettingsInputKeyDown(event, () => void commitLlmProvider())}
-                placeholder="https://your-provider.example/v1"
-                spellCheck={false}
-                autoComplete="off"
-                className={cn(SETTINGS_CONTROL_CLASS, "font-mono")}
-              />
-            </SettingsRow>
-          ) : null}
-          <SettingsRow wideControl title="API Key">
-            <Input
-              type="password"
-              value={llmProviderDraft.apiKey}
-              onChange={(event) => setLlmProviderDraft((current) => ({ ...current, apiKey: event.target.value }))}
-              onBlur={() => void commitLlmProvider()}
-              onKeyDown={(event) => handleSettingsInputKeyDown(event, () => void commitLlmProvider())}
-              placeholder="Required"
-              autoComplete="off"
-              className={cn(SETTINGS_CONTROL_CLASS, "font-mono")}
-            />
-          </SettingsRow>
-          <SettingsRow
-            wideControl
-            title="Quick Response Model"
-          >
-            <Input
-              value={llmProviderDraft.model}
-              onChange={(event) => setLlmProviderDraft((current) => ({ ...current, model: event.target.value }))}
-              onBlur={() => void commitLlmProvider()}
-              onKeyDown={(event) => handleSettingsInputKeyDown(event, () => void commitLlmProvider())}
-              placeholder="Model id"
-              spellCheck={false}
-              autoComplete="off"
-              className={cn(SETTINGS_CONTROL_CLASS, "font-mono")}
-            />
-          </SettingsRow>
-        </SettingsGroup>
       </SettingsGroups>
-      <Dialog open={llmValidationDialogOpen} onOpenChange={setLlmValidationDialogOpen}>
-        <DialogContent size="lg">
-          <DialogBody className="space-y-4">
-            <DialogTitle>Validation Error</DialogTitle>
-            <pre className="max-h-[60vh] overflow-auto rounded-lg border border-border bg-muted p-3 text-xs font-mono whitespace-pre-wrap break-words">
-              {llmValidationErrorText}
-            </pre>
-          </DialogBody>
-          <DialogFooter>
-            <Button variant="secondary" size="sm" onClick={() => setLlmValidationDialogOpen(false)}>
-              Close
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </>
   )
 }

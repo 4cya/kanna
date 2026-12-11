@@ -357,6 +357,7 @@ function ChatPreviewSession({ chatId, title, projectId: sidebarProjectId, projec
             platform={context.platform}
             onAskUserQuestionSubmit={session.handleAskUserQuestion}
             onExitPlanModeConfirm={session.handleExitPlanMode}
+            onToolApprovalRespond={session.handleToolApproval}
             showScrollButton={showScrollToBottom && session.messages.length > 0}
             onIsAtEndChange={onIsAtEndChange}
             readAnchorState={session.readAnchorState}

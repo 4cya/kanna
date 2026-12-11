@@ -67,12 +67,15 @@ export function PopoverMenuItem({
 export function InputPopover({
   trigger,
   triggerClassName,
+  contentClassName,
   disabled = false,
   align = "center",
   children,
 }: {
   trigger: React.ReactNode
   triggerClassName?: string
+  /** Extra classes for the panel; later width classes win over the w-64 default. */
+  contentClassName?: string
   disabled?: boolean
   /** Where the panel lines up with the trigger. Composer controls center it; a trigger pinned to an edge wants "start". */
   align?: "start" | "center" | "end"
@@ -107,7 +110,7 @@ export function InputPopover({
           {trigger}
         </button>
       </PopoverTrigger>
-      <PopoverContent align={align} className="w-64 overflow-hidden p-0">
+      <PopoverContent align={align} className={cn("w-64 overflow-hidden p-0", contentClassName)}>
         {/* Runtime-discovered model lists (e.g. Cursor) can be long — scroll instead of overflowing the viewport. */}
         <div className="max-h-80 overflow-y-auto divide-y divide-border/60">
           {typeof children === "function" ? children(() => setOpen(false)) : children}
@@ -216,7 +219,7 @@ export function ProviderModelList({
       renderLabel={(candidate) => (
         <>
           {candidate.channel ? (
-            <span className="mr-1.5 rounded bg-muted px-1 py-px text-[10px] font-medium text-muted-foreground">
+            <span title={candidate.channel} className="mr-1.5 inline-block max-w-32 truncate align-middle rounded bg-muted px-1 py-px text-[10px] font-medium text-muted-foreground">
               {candidate.channel}
             </span>
           ) : null}
@@ -402,6 +405,7 @@ export function ChatPreferenceControls({
             <span>{resolveModelLabel(providerConfig.models, model)}</span>
           </>
         )}
+        contentClassName="w-80 max-w-[calc(100vw-16px)]"
       >
         {(close) => (
           <ProviderModelList

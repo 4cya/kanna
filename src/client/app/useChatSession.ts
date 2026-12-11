@@ -294,6 +294,7 @@ export function useChatSession({ socket, chatId, fallbackProviders }: {
     handleStopDraining,
     handleAskUserQuestion,
     handleExitPlanMode,
+    handleToolApproval,
   } = useChatCommands({
     socket,
     dialog,
@@ -330,5 +331,6 @@ export function useChatSession({ socket, chatId, fallbackProviders }: {
     handleStopDraining,
     handleAskUserQuestion,
     handleExitPlanMode,
+    handleToolApproval,
   }
 }

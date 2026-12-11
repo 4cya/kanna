@@ -384,6 +384,7 @@ describe("getLatestToolIds", () => {
       AskUserQuestion: messages[0]?.kind === "tool" ? messages[0].id : null,
       ExitPlanMode: null,
       TodoWrite: messages[1]?.kind === "tool" ? messages[1].id : null,
+      tool_approval: null,
     })
   })
 
@@ -429,6 +430,7 @@ describe("getLatestToolIds", () => {
       AskUserQuestion: null,
       ExitPlanMode: null,
       TodoWrite: null,
+      tool_approval: null,
     })
   })
 })

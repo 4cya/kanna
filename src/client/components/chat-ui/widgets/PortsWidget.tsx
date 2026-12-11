@@ -125,12 +125,11 @@ export function PortsWidget({
       window.open(url, "_blank", "noopener,noreferrer")
       return
     }
-    // A remote viewer with no tunnel yet: expose, and let the next click
-    // open it. A tab opened now and pointed at the tunnel once it exists
-    // stays on about:blank in some browsers, and one opened after the round
-    // trip is no longer a user gesture, so popup blockers eat it.
-    void exposeServer(server)
-  }, [exposeServer, viewerIsLocal])
+    // A remote viewer with no tunnel yet cannot reach this machine's
+    // localhost, and a row tap must not silently open a public tunnel to it:
+    // exposing is an explicit menu action, offered only to a local viewer.
+    setError("This port is only reachable from the machine running Kanna.")
+  }, [viewerIsLocal])
 
   const killServer = useCallback((server: LocalHttpServerInfo) => {
     setServers(removeCachedLocalHttpServer(server.port))
@@ -259,12 +258,12 @@ export function PortsWidget({
                   <span>Stop Exposing</span>
                 </ContextMenuItem>
               </>
-            ) : (
+            ) : viewerIsLocal ? (
               <ContextMenuItem disabled={isExposing} onSelect={() => void exposeServer(server)}>
                 <Globe className="size-3.5" />
                 <span>Expose to Internet</span>
               </ContextMenuItem>
-            )}
+            ) : null}
             <ContextMenuItem onSelect={() => killServer(server)} className="text-destructive focus:text-destructive">
               <Trash2 className="size-3.5" />
               <span>Kill Process</span>

@@ -93,6 +93,11 @@ function StandaloneTranscriptApp() {
     _clearContext?: boolean,
     _message?: string,
   ) => Promise.resolve(), [])
+  const noopApproval = useCallback((
+    _toolUseId: string,
+    _confirmed: boolean,
+    _message?: string,
+  ) => Promise.resolve(), [])
   const handleOpenLocalLink = useCallback(() => Promise.resolve(), [])
   const scrollToBottom = useCallback(() => {
     listRef.current?.scrollToEnd()
@@ -166,6 +171,7 @@ function StandaloneTranscriptApp() {
             onOpenLocalLink={handleOpenLocalLink}
             onAskUserQuestionSubmit={handleAskUserQuestion}
             onExitPlanModeConfirm={handleExitPlanMode}
+            onToolApprovalRespond={noopApproval}
             showScrollButton={!isAtEnd && messages.length > 0}
             onIsAtEndChange={setIsAtEnd}
             scrollToBottom={scrollToBottom}

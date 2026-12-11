@@ -260,13 +260,6 @@ export const SETTINGS_ROWS = defineRows({
     description: "Defaults for new Claude Code chats.",
     keywords: ["anthropic", "model"],
   },
-  modelRegistry: {
-    sectionId: "providers",
-    title: "Model Registry",
-    description: "Model Registry endpoint and API key used by quick responses and voice input.",
-    keywords: ["api key", "base url", "llm provider"],
-  },
-
   // This Mac (Kanna for Mac)
   openAtLogin: {
     sectionId: "mac",

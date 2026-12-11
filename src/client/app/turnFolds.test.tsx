@@ -97,7 +97,8 @@ describe("the transcript's rows around a fold", () => {
     const { folded } = foldedRows(fixture("A send, then the report it brings back, are two turns"), () => false)
     const card = folded.find((row) => row.kind === "fold-chat-card")!
     const html = renderToStaticMarkup(
-      <KannaTranscriptRow row={card} onToolGroupExpandedChange={() => undefined} onAskUserQuestionSubmit={() => undefined} onExitPlanModeConfirm={() => undefined} />,
+      <KannaTranscriptRow row={card} onToolGroupExpandedChange={() => undefined} onAskUserQuestionSubmit={() => undefined} onExitPlanModeConfirm={() => undefined}
+            onToolApprovalRespond={() => undefined} />,
     )
     expect(html).toContain("Sent · Correction on MMP.")
   })
@@ -162,6 +163,7 @@ describe("the transcript's rows around a fold", () => {
         onToolGroupExpandedChange={() => undefined}
         onAskUserQuestionSubmit={() => undefined}
         onExitPlanModeConfirm={() => undefined}
+            onToolApprovalRespond={() => undefined}
       />,
     )
     expect(html).toContain("Worked for 2m 14s")

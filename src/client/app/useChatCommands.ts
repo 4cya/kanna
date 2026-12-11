@@ -121,6 +121,23 @@ export function useChatCommands(params: {
     }, { keepCommandError: true })
   }, [activeChatId, wrapCommand])
 
+  const handleToolApproval = useCallback(async (
+    toolUseId: string,
+    confirmed: boolean,
+    message?: string
+  ) => {
+    if (!activeChatId) return
+    await wrapCommand({
+      type: "chat.respondTool",
+      chatId: activeChatId,
+      toolUseId,
+      result: {
+        confirmed,
+        ...(message ? { message } : {}),
+      },
+    }, { keepCommandError: true })
+  }, [activeChatId, wrapCommand])
+
   const handleCopyPath = useCallback(async (localPath: string) => {
     try {
       if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
@@ -212,6 +229,7 @@ export function useChatCommands(params: {
     handleRenameProject,
     handleAskUserQuestion,
     handleExitPlanMode,
+    handleToolApproval,
     handleCopyPath,
     handleOpenExternal,
     handleOpenLocalLink,

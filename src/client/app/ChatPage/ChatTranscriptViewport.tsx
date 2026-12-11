@@ -141,7 +141,7 @@ function rowLightsItself(row: ResolvedTranscriptRow): boolean {
 
 type TranscriptRowItemProps = Pick<
   ComponentProps<typeof KannaTranscriptRow>,
-  "row" | "toolGroupExpanded" | "onToolGroupExpandedChange" | "onTurnFoldToggle" | "onAskUserQuestionSubmit" | "onExitPlanModeConfirm"
+  "row" | "toolGroupExpanded" | "onToolGroupExpandedChange" | "onTurnFoldToggle" | "onAskUserQuestionSubmit" | "onExitPlanModeConfirm" | "onToolApprovalRespond"
 > & { flashBox: boolean; flashRow: boolean }
 
 /**
@@ -166,6 +166,7 @@ const TranscriptRowItem = memo(function TranscriptRowItem({
   onTurnFoldToggle,
   onAskUserQuestionSubmit,
   onExitPlanModeConfirm,
+  onToolApprovalRespond,
 }: TranscriptRowItemProps) {
   return (
     <MessageScrollerItem
@@ -198,6 +199,7 @@ const TranscriptRowItem = memo(function TranscriptRowItem({
           onTurnFoldToggle={onTurnFoldToggle}
           onAskUserQuestionSubmit={onAskUserQuestionSubmit}
           onExitPlanModeConfirm={onExitPlanModeConfirm}
+          onToolApprovalRespond={onToolApprovalRespond}
         />
       </div>
     </MessageScrollerItem>
@@ -276,6 +278,7 @@ interface ChatTranscriptViewportProps {
   onOpenLocalLink: KannaState["handleOpenLocalLink"]
   onAskUserQuestionSubmit: KannaState["handleAskUserQuestion"]
   onExitPlanModeConfirm: KannaState["handleExitPlanMode"]
+  onToolApprovalRespond: KannaState["handleToolApproval"]
   showScrollButton: boolean
   onIsAtEndChange: (isAtEnd: boolean) => void
   scrollToBottom: () => void
@@ -496,6 +499,7 @@ const TranscriptScrollerBody = memo(function TranscriptScrollerBody({
   onOpenLocalLink,
   onAskUserQuestionSubmit,
   onExitPlanModeConfirm,
+  onToolApprovalRespond,
   showScrollButton,
   onIsAtEndChange,
   scrollToBottom,
@@ -1433,6 +1437,7 @@ const TranscriptScrollerBody = memo(function TranscriptScrollerBody({
                   onTurnFoldToggle={handleTurnFoldToggle}
                   onAskUserQuestionSubmit={onAskUserQuestionSubmit}
                   onExitPlanModeConfirm={onExitPlanModeConfirm}
+                  onToolApprovalRespond={onToolApprovalRespond}
                 />
               ))}
               {listFooter}

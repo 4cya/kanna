@@ -33,6 +33,7 @@ function TestTranscript({ messages }: { messages: HydratedTranscriptMessage[] })
             onToolGroupExpandedChange={() => undefined}
             onAskUserQuestionSubmit={() => undefined}
             onExitPlanModeConfirm={() => undefined}
+            onToolApprovalRespond={() => undefined}
           />
         </div>
       ))}

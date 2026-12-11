@@ -28,7 +28,7 @@ import type {
   TranscriptEntry,
   WaitingOn,
 } from "../shared/types"
-import { normalizeToolCall } from "../shared/tools"
+import { normalizeToolCall, TOOL_APPROVAL_MCP_TOOLS } from "../shared/tools"
 import type { ClientCommand } from "../shared/protocol"
 import { secretRequestHeading, type RequestSecretsToolResult } from "../shared/secrets"
 import { AsyncQueue } from "./async-queue"
@@ -238,6 +238,12 @@ function getToolRequestPreview(tool: PendingToolRequest["tool"]) {
     if (summary) return summary
     const plan = normalizePreviewText(tool.input.plan ?? "")
     if (plan) return plan
+  }
+
+  if (tool.toolKind === "tool_approval") {
+    const prompt = tool.input.payload?.prompt
+    const text = typeof prompt === "string" ? normalizePreviewText(prompt) : ""
+    return text ? `Approve ${tool.input.tool}: ${text}` : `Approve ${tool.input.tool}?`
   }
 
   return "Waiting for your response."
@@ -1069,7 +1075,11 @@ async function startClaudeSession(args: {
   onScheduledJob?: (report: ClaudeScheduledJobReport) => void
 }): Promise<ClaudeSessionHandle> {
   const canUseTool: CanUseTool = async (toolName, input, options) => {
-    if (toolName !== "AskUserQuestion" && toolName !== "ExitPlanMode") {
+    const needsUser =
+      toolName === "AskUserQuestion"
+      || toolName === "ExitPlanMode"
+      || TOOL_APPROVAL_MCP_TOOLS.has(toolName)
+    if (!needsUser) {
       return {
         behavior: "allow",
         updatedInput: input,
@@ -1082,7 +1092,7 @@ async function startClaudeSession(args: {
       input: (input ?? {}) as Record<string, unknown>,
     })
 
-    if (tool.toolKind !== "ask_user_question" && tool.toolKind !== "exit_plan_mode") {
+    if (tool.toolKind !== "ask_user_question" && tool.toolKind !== "exit_plan_mode" && tool.toolKind !== "tool_approval") {
       return {
         behavior: "deny",
         message: "Unsupported tool request",
@@ -1090,6 +1100,19 @@ async function startClaudeSession(args: {
     }
 
     const result = await args.onToolRequest({ tool })
+
+    if (tool.toolKind === "tool_approval") {
+      const record = result && typeof result === "object" ? result as Record<string, unknown> : {}
+      if (record.confirmed === true) {
+        return { behavior: "allow", updatedInput: input } satisfies PermissionResult
+      }
+      return {
+        behavior: "deny",
+        message: typeof record.message === "string" && record.message.trim()
+          ? `User declined this ${toolName} call: ${record.message}`
+          : `User declined this ${toolName} call. Do not retry it without asking first.`,
+      } satisfies PermissionResult
+    }
 
     if (tool.toolKind === "ask_user_question") {
       const record = result && typeof result === "object" ? result as Record<string, unknown> : {}

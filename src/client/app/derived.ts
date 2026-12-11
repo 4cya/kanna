@@ -1,7 +1,7 @@
 import type { HydratedTranscriptMessage } from "../../shared/types"
 import type { ProcessedToolCall } from "../components/messages/types"
 
-export const SPECIAL_TOOL_NAMES = ["AskUserQuestion", "ExitPlanMode", "TodoWrite"] as const
+export const SPECIAL_TOOL_NAMES = ["AskUserQuestion", "ExitPlanMode", "tool_approval", "TodoWrite"] as const
 const RESOLVED_TOOL_NAMES = new Set<string>(["TodoWrite"])
 
 function findLatestUnresolvedToolId(messages: HydratedTranscriptMessage[], toolName: string): string | null {
@@ -11,6 +11,7 @@ function findLatestUnresolvedToolId(messages: HydratedTranscriptMessage[], toolN
     const toolCall = message as ProcessedToolCall
     const matches = toolCall.toolName === toolName
       || (toolName === "AskUserQuestion" && toolCall.toolKind === "ask_user_question")
+      || (toolName === "tool_approval" && toolCall.toolKind === "tool_approval")
     if (matches && !toolCall.result) {
       return toolCall.id
     }

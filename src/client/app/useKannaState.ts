@@ -280,6 +280,11 @@ export interface KannaState {
     clearContext?: boolean,
     message?: string
   ) => Promise<void>
+  handleToolApproval: (
+    toolUseId: string,
+    confirmed: boolean,
+    message?: string
+  ) => Promise<void>
   handleExportStandalone: (chatId?: string | null) => Promise<StandaloneTranscriptExportCommandResult | null>
   handleCloseStandaloneShareDialog: () => void
   handleOpenStandaloneShareLink: () => void
@@ -1257,6 +1262,7 @@ export function useKannaState(activeChatId: string | null): KannaState {
     handleRenameProject,
     handleAskUserQuestion,
     handleExitPlanMode,
+    handleToolApproval,
     handleCopyPath,
     handleOpenExternal,
     handleOpenLocalLink,
@@ -1396,6 +1402,7 @@ export function useKannaState(activeChatId: string | null): KannaState {
     handleCompose,
     handleAskUserQuestion,
     handleExitPlanMode,
+    handleToolApproval,
     handleExportStandalone,
     handleCloseStandaloneShareDialog,
     handleOpenStandaloneShareLink,
