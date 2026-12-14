@@ -42,12 +42,13 @@ function usage(keys: string[]) {
 export const REQUEST_SECRETS_TOOL: KannaToolDefinition = {
   name: "request_secrets",
   description: [
-    "Ask the user for credentials (API keys, tokens, passwords, OAuth client IDs and secrets) and save them in this machine's keychain for this project.",
-    "Use it instead of asking the user to paste a secret into the chat or to run security, export or a similar command themselves. The user gets a form with one field per key, and the chat waits until they save or cancel.",
+    "Ask the user for credentials (API keys, tokens, passwords, OAuth client IDs and secrets) in a form, saved in this machine's keychain for this project. Use it instead of asking them to paste one into the chat or to run security, export or a similar command. The chat waits until they save or cancel.",
     "",
-    "The values are never visible to you. The result names the keys saved and skipped, nothing more. Use them by name as environment variables: `kanna secret exec KEY [KEY...] -- <command>` runs the command with them set (the result gives the full path to run kanna by). `kanna secret list` names the ones already saved for this project: check it, or list_secrets, before asking again.",
+    // Agents asked for keys the project's .env.local already held. Looking by
+    // name keeps the promise that the agent never sees a value.
+    "Before asking, look for the value. list_secrets names Kanna's saved ones. The project's env files may hold it: .env, .env.local, .env.development(.local) and the like, at the root and in the package's folder, and .dev.vars for Workers. Read names only, never values: `grep -o '^[A-Z0-9_]*=' .env.local`. If it's there, don't ask: let the tool load the file itself, or load it into the command with `set -a; . ./.env.local; set +a; <command>`. Ask only for what's missing, and say in reason where you looked.",
     "",
-    "Never try to print, echo, log or copy a value into a file, the chat or a commit, and don't read one back with security or secret-tool. Pass it to the program that needs it, for example: kanna secret exec STRIPE_KEY -- sh -c 'curl -u \"$STRIPE_KEY:\" https://api.stripe.com/v1/charges'.",
+    "The values are never visible to you: the result names the keys saved and skipped. Use them by name: `kanna secret exec KEY [KEY...] -- <command>` runs the command with them set (the result gives the full path to run kanna by). Never try to print, echo, log or copy a value into a file, the chat or a commit, and don't read one back with security or secret-tool. For example: kanna secret exec STRIPE_KEY -- sh -c 'curl -u \"$STRIPE_KEY:\" https://api.stripe.com/v1/charges'.",
     "",
     "Give the form a short title, a few words such as \"Cloudflare API token for kanna-site\", and put why you need the values and what you'll do with them in reason. Keys are environment-variable names, such as GOOGLE_CLIENT_ID. Ask for everything a task needs in one call. Set secret: false only for a value that is not sensitive, so the user sees what they type. Set optional when the task can go on without it. A field's description is its instructions, shown in full behind an info button: where to find the value or how to create it, with links as https:// URLs. Don't write 'optional' or 'required' in it, since the form marks that from the optional flag.",
   ].join("\n"),
@@ -70,7 +71,7 @@ export const REQUEST_SECRETS_TOOL: KannaToolDefinition = {
 
 export const LIST_SECRETS_TOOL: KannaToolDefinition = {
   name: "list_secrets",
-  description: "Name the secrets saved for this chat's project, with when each was saved. Never their values: use one with `kanna secret exec KEY -- <command>` (the result gives the full path to run kanna by). Ask for a missing one with request_secrets.",
+  description: "Name the secrets saved for this chat's project, with when each was saved. Never their values: use one with `kanna secret exec KEY -- <command>` (the result gives the full path to run kanna by). Ask for a missing one with request_secrets, once the project's env files (.env, .env.local, .dev.vars and the like) don't have it either: check those by name only.",
   schema: listSecrets,
   execute: async (_input, context) => {
     if (!context.secrets || !context.projectId) throw new Error("Secrets aren't available in this session.")

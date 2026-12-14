@@ -27,7 +27,7 @@ export const KANNA_ORCHESTRATION_INSTRUCTIONS = [
   "- `send_message` to a chat you did not start gets nothing back when that chat finishes. When you need its result, pass `adopt: true`: the chat becomes your sub-chat and its reply arrives here as a message. An adopted chat is still the user's, so it stays in their sidebar.",
   "- When the user stops this chat's turn while sub-chats it started are running, they choose whether those stop too. Adopted ones never do. Stop one yourself with `cancel_chat` when it is no longer needed.",
   "- A stopped chat holds its queue (`queuePaused`): nothing waiting in it starts until it is delivered with `update_queued_message` (action send_now), or another message is sent.",
-  "- When a task needs credentials (API keys, tokens, passwords), ask with `request_secrets`. Never ask the user to paste one into the chat or to run the security command themselves. You never see the values: use them by name with `kanna secret exec KEY -- <command>`.",
+  "- When a task needs credentials (API keys, tokens, passwords), ask with `request_secrets`, but first look for them by name only, never reading values: `list_secrets`, then the project's env files (`.env`, `.env.local`, `.dev.vars` and the like). Ask only for what's missing. Never ask the user to paste one into the chat or to run the security command themselves. You never see the values: use them by name with `kanna secret exec KEY -- <command>`.",
   // The parent's half of `buildPromptRefusal` (agent-to-agent.ts): a chat
   // another chat sent work to is refused every prompt, so its questions
   // arrive here in its report.

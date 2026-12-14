@@ -242,6 +242,11 @@ describe("tool descriptions", () => {
     expect(REQUEST_SECRETS_TOOL.description).toContain("never visible to you")
     expect(REQUEST_SECRETS_TOOL.description).toContain("Never try to print")
     expect(REQUEST_SECRETS_TOOL.description).toContain("short title")
+    // Look in the project's env files, by name only, before asking.
+    expect(REQUEST_SECRETS_TOOL.description).toContain(".env.local")
+    expect(REQUEST_SECRETS_TOOL.description).toContain("Read names only, never values")
+    expect(REQUEST_SECRETS_TOOL.description).toContain("Ask only for what's missing")
+    expect(LIST_SECRETS_TOOL.description).toContain(".env.local")
   })
 })
 
