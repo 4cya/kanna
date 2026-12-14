@@ -1116,10 +1116,12 @@ export function resolveClaudeApiModelId(modelId: string): string {
   return `${modelId}${getClaudeModelOption(modelId)?.apiModelSuffix ?? ""}`
 }
 
-// Context window (in tokens) for the input-footer meter. A model the catalog
-// gives no window runs at the standard 200k.
-export function resolveClaudeContextWindowMaxTokens(modelId: string): number {
-  return getClaudeModelOption(modelId)?.contextWindowTokens ?? 200_000
+// Context window (in tokens) for the input-footer meter. Null when the
+// catalog gives the model no window: the caller then keeps whatever window
+// the harness reported for the live session instead of stamping the 200k
+// default over a relay model whose real window is larger.
+export function resolveClaudeContextWindowMaxTokens(modelId: string): number | null {
+  return getClaudeModelOption(modelId)?.contextWindowTokens ?? null
 }
 
 /**
