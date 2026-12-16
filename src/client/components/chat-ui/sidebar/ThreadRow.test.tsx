@@ -85,18 +85,11 @@ describe("ThreadRow", () => {
     expect(html).toContain("<kbd")
   })
 
-  test("offers Fork and Archive on a live chat", () => {
+  test("live chats carry no hover actions; Fork/Archive live in the menu", () => {
     const html = render()
 
-    expect(html).toContain('title="Fork chat"')
-    expect(html).toContain('title="Archive chat"')
-  })
-
-  test("drops Fork when the chat cannot be forked", () => {
-    const html = render({ thread: thread({ canFork: undefined }) })
-
-    expect(html).not.toContain('title="Fork chat"')
-    expect(html).toContain('title="Archive chat"')
+    expect(html).not.toContain("Fork chat")
+    expect(html).not.toContain("Archive chat")
   })
 
   test("archived rows offer Restore instead", () => {

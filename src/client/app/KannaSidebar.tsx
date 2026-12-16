@@ -1190,6 +1190,10 @@ function KannaSidebarImpl({
               <ThreadSections
                 // A channel's chats remember their sections per channel.
                 expandScope={sidebarView === "channels" && focusedProjectGroup ? `channel:${focusedProjectGroup.groupKey}` : undefined}
+                // Section headers already carry the date bucket / pinned
+                // grouping, so trailing labels only steal title width. A
+                // focused channel is one project, so the same holds there.
+                detailScope="plain"
                 showProjectIcons={projectIconsInChats && sidebarView === "recents"}
                 threads={threads}
                 activeChatId={activeChatId}

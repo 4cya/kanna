@@ -52,6 +52,10 @@ describe("getThreadDetailLabel", () => {
     expect(html).toContain("lucide-git-branch")
   })
 
+  test("plain lists show nothing, so the title gets the whole row", () => {
+    expect(getThreadDetailLabel(thread(), "plain", NOW)).toBeNull()
+  })
+
   test("project-scoped lists show the chat's age instead", () => {
     const label = getThreadDetailLabel(
       thread({ lastMessageAt: NOW - 4 * 60 * 60 * 1000 }),

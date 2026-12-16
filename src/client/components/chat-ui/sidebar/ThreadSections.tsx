@@ -137,7 +137,9 @@ interface Props {
    * What a row's trailing slot says (`getThreadDetailLabel`). The project by
    * default, for lists that span projects or sit under a channel. A
    * delegator's list passes "project-scoped", for the chat's age: its chats
-   * are nearly all in the delegator's own project.
+   * are nearly all in the delegator's own project. The main Chats view passes
+   * "plain": its sections already carry the date bucket, so nothing trailing
+   * earns its width.
    */
   detailScope?: ThreadDetailScope
 }

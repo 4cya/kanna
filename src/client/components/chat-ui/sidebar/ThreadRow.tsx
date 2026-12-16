@@ -1,5 +1,5 @@
 import { memo, type HTMLAttributes, type ReactNode, type Ref } from "react"
-import { Archive, RotateCcw, Split } from "lucide-react"
+import { RotateCcw } from "lucide-react"
 import { delegatorToggleTitle } from "../../../lib/delegators"
 import { getThreadDetailLabel, type ThreadDetailScope } from "../../../lib/thread-detail-label"
 import type { SidebarThread } from "../../../lib/thread-sections"
@@ -90,6 +90,9 @@ export function ThreadRowBody({
   // text itself, from inside its own open subtree.
   const hasDraft = useChatHasDraft(thread.row.chatId)
   const detailLabel = detailLabelOverride ?? getThreadDetailLabel(thread, detailScope, nowMs)
+  // No hover actions: Fork/Archive live in the row's right-click menu, and
+  // reserving their slot on hover only shrank the title. Archived rows keep
+  // Restore here — it is the primary recovery act for that list.
   const hoverActions = archived ? (
     <Button
       variant="ghost"
@@ -103,36 +106,7 @@ export function ThreadRowBody({
     >
       <RotateCcw className="size-3.5" />
     </Button>
-  ) : (
-    <>
-      {thread.row.canFork ? (
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-6 w-6 shrink-0 cursor-pointer rounded-sm hover:!bg-transparent !border-0"
-          onClick={(event) => {
-            event.stopPropagation()
-            onForkChat(thread.row)
-          }}
-          title="Fork chat"
-        >
-          <Split className="size-3.5" />
-        </Button>
-      ) : null}
-      <Button
-        variant="ghost"
-        size="icon"
-        className="h-6 w-6 shrink-0 cursor-pointer rounded-sm hover:!bg-transparent !border-0"
-        onClick={(event) => {
-          event.stopPropagation()
-          onArchiveChat(thread.row)
-        }}
-        title="Archive chat"
-      >
-        <Archive className="size-3.5" />
-      </Button>
-    </>
-  )
+  ) : undefined
 
   return (
     <div

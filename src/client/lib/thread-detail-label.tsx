@@ -13,6 +13,12 @@ export type ThreadDetailScope =
   | "cross-project"
   /** Rows under one project header — the palette's project page, the sidebar's Projects tab. */
   | "project-scoped"
+  /**
+   * Rows already told apart by their section header (a date bucket says when,
+   * a pinned section says its own thing) — nothing trailing earns its width,
+   * so the title gets the whole row.
+   */
+  | "plain"
 
 /**
  * What goes in a chat row's trailing detail slot. Every surface that renders a
@@ -22,6 +28,8 @@ export type ThreadDetailScope =
  *   Rendered by `ProjectLabel`, so it picks up the branch glyph.
  * - **Project-scoped** → the chat's age, because the project is already on the
  *   header above and would just repeat down the whole list.
+ * - **Plain** → nothing. The section header already carries the bucket's
+ *   meaning (a date, "Pinned"); a per-row age or project would repeat it.
  *
  * Call sites pass a *scope*, not a label. That's the point: a new surface can't
  * quietly invent a third policy, and improving either answer — the way
@@ -37,6 +45,7 @@ export function getThreadDetailLabel(
   scope: ThreadDetailScope,
   nowMs: number
 ): ReactNode {
+  if (scope === "plain") return null
   if (scope === "cross-project") return <ProjectLabel label={thread.projectLabel} />
 
   // Deliberately `getSidebarChatTimestamp` and not `thread.lastActivityAt`: the
