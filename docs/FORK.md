@@ -41,6 +41,10 @@
 | `cd68001` | 有序列表不裁切；Chats 列表标题占满；移除行悬停 Fork/Archive | `index.css`、`thread-detail-label.tsx`、`ThreadRow.tsx`、`KannaSidebar.tsx` | 序号气泡、Chats 列表、右键菜单 |
 | `d7d554d`、`ce841fd` | 上游 diagram canvas 修复（cherry-pick） | `visualization-canvas.ts` | 可视化图测试 |
 | `ceea4c7` | 上游子会话禁止向用户提问（cherry-pick `6fc22aa`） | `agent.ts`、`agent-to-agent.ts`、各 adapter | `agent.test.ts`、`agent-to-agent.test.ts` |
+| `3ffa08b` | 上游 Pinned 会话排序（cherry-pick `8b37463`） | `chat-order.ts`、相关列表组件 | 排序相关测试 |
+| `bb7ac44` | 上游查看器单开与 1 小时自动关闭（cherry-pick `9963b8f`） | `viewer` 相关状态与组件 | 查看器测试 |
+| `cd22706` | 上游请求密钥前按名称检查 env 文件（cherry-pick `056ce77`） | `harness-instructions.ts`、`kanna-secret-tools.ts`、`secrets.test.ts` | `secrets.test.ts`、`harness-instructions.test.ts` |
+| `9128204` | 上游移除单会话并发子会话上限（cherry-pick `b411b3f`） | `orchestrator.ts`、`orchestrator.test.ts` | `orchestrator.test.ts` |
 
 ## 上游同步流程
 
@@ -55,6 +59,10 @@
 
 - `7136e40`、`e89f843` → `d7d554d`、`ce841fd`
 - `6fc22aa` → `ceea4c7`
+- `8b37463` → `3ffa08b`
+- `9963b8f` → `bb7ac44`
+- `056ce77` → `cd22706`
+- `b411b3f` → `9128204`
 
 ## 明确不同步的上游内容
 
