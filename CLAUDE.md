@@ -95,3 +95,9 @@ React client (src/client)
   machine's tunnel.
 - `bun run test:cloud` runs the cross-repo wire e2e against a local
   `wrangler dev` of `../kanna-site` (skips if the sibling repo is missing).
+
+## Fork maintenance
+
+- `docs/FORK.md` records every fork-specific change, the upstream sync
+  procedure, and the upstream commits that must not be merged. Update it in
+  the same commit whenever a fork change or upstream cherry-pick lands.
