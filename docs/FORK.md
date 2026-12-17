@@ -47,6 +47,7 @@
 | `9128204` | 上游移除单会话并发子会话上限（cherry-pick `b411b3f`） | `orchestrator.ts`、`orchestrator.test.ts` | `orchestrator.test.ts` |
 | `3d39a4e` | 新增时间线 Notes 记事本页面 | `notes.ts`、`NotesPage.tsx`、`protocol.ts`、`ws-router.ts` | `notes.test.ts`、`ws-router.test.ts`、`bun run check` |
 | `79dc96c` | 修复中转模型同一渠道折叠为一个条目 | `src/shared/types.ts`、`provider-catalog.test.ts` | `provider-catalog.test.ts` |
+| `8ba1818` | 合并服务器端登录会话持久化与 PWA viewport 修复 | `auth.ts`、`server.ts`、`App.tsx`、`index.css`、`appViewport.ts` | `auth.test.ts`、`appViewport.test.ts` |
 
 ## 上游同步流程
 
