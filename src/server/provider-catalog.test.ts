@@ -523,4 +523,34 @@ describe("provider catalog normalization", () => {
       "opencode-go-760408172/muse-ember-1.1-free",
     ])
   })
+
+  test("relay models that share a hyphenated prefix stay separate picker entries", () => {
+    expect(applyClaudeSdkModels([
+      { value: "default", resolvedModel: "opencode-go-760408172/deepseek-v4.1-flash-free[1m]", displayName: "Default (recommended)" },
+      { value: "opencode-go-zionefg/deepseek-v4.1-flash[1m]", resolvedModel: "opencode-go-zionefg/deepseek-v4.1-flash[1m]", displayName: "DeepSeek V4.1 Flash · opencode-go-zionefg" },
+      { value: "opencode-go-zionefg/deepseek-v4.1-flash-free", resolvedModel: "opencode-go-zionefg/deepseek-v4.1-flash-free", displayName: "DeepSeek V4.1 Flash 1214 Free" },
+      { value: "opencode-go-zionefg/hy4-flash-free", resolvedModel: "opencode-go-zionefg/hy4-flash-free", displayName: "Hy4 flash Free" },
+      { value: "opus", resolvedModel: "opencode-go-760408172/deepseek-v4.1-flash-free", displayName: "Opencode DeepSeek Free (Opus)" },
+      { value: "sonnet", resolvedModel: "opencode-go-760408172/deepseek-v4.1-flash-free", displayName: "Opencode DeepSeek Free (Sonnet)" },
+      { value: "volcengine/doubao-seed-2.1-lite[1m]", resolvedModel: "volcengine/doubao-seed-2.1-lite[1m]", displayName: "Seed 2.1 Lite" },
+    ])).toBe(true)
+
+    const claude = SERVER_PROVIDERS.find((provider) => provider.id === "claude")
+    // All "opencode-go-*" rows used to collapse under the family word
+    // "opencode", hiding every model after the first. Each provider+model id
+    // now keeps its own entry; role rows for the same default wire model fold
+    // into that entry instead of multiplying it.
+    expect(claude?.models.map((model) => [model.id, model.channel])).toEqual([
+      ["opencode-go-760408172/deepseek-v4.1-flash-free", "opencode-go-760408172"],
+      ["opencode-go-zionefg/deepseek-v4.1-flash", "opencode-go-zionefg"],
+      ["opencode-go-zionefg/deepseek-v4.1-flash-free", "opencode-go-zionefg"],
+      ["opencode-go-zionefg/hy4-flash-free", "opencode-go-zionefg"],
+      ["volcengine/doubao-seed-2.1-lite", "volcengine"],
+    ])
+    expect(claude?.defaultModel).toBe("opencode-go-760408172/deepseek-v4.1-flash-free")
+    // The [1m] marker stays a window option on the entry, not part of its id.
+    expect(claude?.models.find((model) => model.id === "opencode-go-zionefg/deepseek-v4.1-flash")?.contextWindowTokens).toBe(1_000_000)
+    expect(claude?.models.find((model) => model.id === "opencode-go-zionefg/deepseek-v4.1-flash-free")?.contextWindowTokens).toBeUndefined()
+    expect(claude?.models.find((model) => model.id === "opencode-go-zionefg/hy4-flash-free")?.label).toBe("Hy4 Flash Free")
+  })
 })

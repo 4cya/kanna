@@ -923,8 +923,14 @@ function getProviderModelMatch(provider: AgentProvider, modelId?: string): Provi
  * entries (server provider-catalog).
  */
 export function modelIdFamily(modelId: string): string {
-  const match = modelId.match(/^(?:claude-)?([a-z]+)(?:[-[]|$)/i)
-  return match?.[1]?.toLowerCase() ?? modelId.toLowerCase()
+  // Relay model ids carry their provider prefix ("opencode-go-.../..."). The
+  // Claude family regex below would read "opencode" out of such an id and fold
+  // every model from that relay into one picker entry. Keep slash-qualified
+  // ids whole (without the context marker, so [1m] variants still fold).
+  const contextless = modelId.replace(/\[1m\]$/i, "")
+  if (contextless.includes("/")) return contextless.toLowerCase()
+  const match = contextless.match(/^(?:claude-)?([a-z]+)(?:[-[]|$)/i)
+  return match?.[1]?.toLowerCase() ?? contextless.toLowerCase()
 }
 
 export function normalizeProviderModelId(
