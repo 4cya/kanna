@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test"
-import { mkdtemp, rm, writeFile } from "node:fs/promises"
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { createAuthManager, createLoginThrottle, loginClientKey } from "./auth"
+import { createAuthManager, createLoginThrottle, loginClientKey, SESSION_TTL_MS } from "./auth"
 import { persistProjectUpload } from "./uploads"
 import { startTestServer } from "./__fixtures__/test-server"
 
@@ -432,5 +432,97 @@ describe("wrong-password backoff", () => {
     // The oldest were dropped to make room; the newest are still waiting.
     expect(throttle.waitMs("client-0")).toBe(0)
     expect(throttle.waitMs("client-10049")).toBeGreaterThan(0)
+  })
+})
+
+describe("persistent sessions", () => {
+  async function sessionsFile() {
+    const dir = await mkdtemp(path.join(tmpdir(), "kanna-auth-sessions-"))
+    tempDirs.push(dir)
+    return path.join(dir, "auth-sessions.json")
+  }
+
+  async function login(auth: ReturnType<typeof createAuthManager>, headers: Record<string, string> = {}) {
+    const response = await auth.handleLogin(new Request("http://localhost:3210/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...headers },
+      body: JSON.stringify({ password: "secret", next: "/" }),
+    }), "/", "203.0.113.9")
+    expect(response.status).toBe(200)
+    return response.headers.get("set-cookie")!
+  }
+
+  const withCookie = (cookie: string) =>
+    new Request("http://localhost:3210/auth/status", { headers: { Cookie: cookie } })
+
+  test("login issues a persistent cookie, not a browser-session one", async () => {
+    const auth = createAuthManager("secret")
+    expect(await login(auth)).toContain(`Max-Age=${SESSION_TTL_MS / 1000}`)
+  })
+
+  test("a session survives a restart, as a hash on disk, never the raw token", async () => {
+    const file = await sessionsFile()
+    const first = createAuthManager("secret", { sessionsFile: file })
+    const cookie = (await login(first)).split(";", 1)[0]!
+    const token = cookie.slice("kanna_session=".length)
+
+    const onDisk = await readFile(file, "utf8")
+    expect(onDisk).not.toContain(token)
+    expect(onDisk).toContain("expiresAt")
+
+    const restarted = createAuthManager("secret", { sessionsFile: file })
+    expect(restarted.isAuthenticated(withCookie(cookie))).toBe(true)
+  })
+
+  test("a session expires once its span runs out, restart or not", async () => {
+    const file = await sessionsFile()
+    let time = 1_000_000
+    const auth = createAuthManager("secret", { sessionsFile: file, now: () => time })
+    const cookie = (await login(auth)).split(";", 1)[0]!
+
+    time += SESSION_TTL_MS
+    expect(auth.isAuthenticated(withCookie(cookie))).toBe(false)
+
+    const restarted = createAuthManager("secret", { sessionsFile: file, now: () => time })
+    expect(restarted.isAuthenticated(withCookie(cookie))).toBe(false)
+  })
+
+  test("logout removes the persisted session too", async () => {
+    const file = await sessionsFile()
+    const auth = createAuthManager("secret", { sessionsFile: file })
+    const cookie = (await login(auth)).split(";", 1)[0]!
+
+    const logout = auth.handleLogout(new Request("http://localhost:3210/auth/logout", {
+      method: "POST",
+      headers: { Cookie: cookie },
+    }))
+    expect(logout.headers.get("set-cookie")).toContain("Max-Age=0")
+
+    const restarted = createAuthManager("secret", { sessionsFile: file })
+    expect(restarted.isAuthenticated(withCookie(cookie))).toBe(false)
+  })
+
+  test("a status check past the half-way point renews cookie and expiry together", async () => {
+    const file = await sessionsFile()
+    let time = 1_000_000
+    const t0 = time
+    const auth = createAuthManager("secret", { sessionsFile: file, now: () => time })
+    const setCookie = await login(auth)
+    const cookie = setCookie.split(";", 1)[0]!
+
+    // Before the half-way point nothing is re-issued.
+    expect(auth.handleStatus(withCookie(cookie)).headers.get("set-cookie")).toBeNull()
+
+    time = t0 + SESSION_TTL_MS * 0.6
+    const renewed = auth.handleStatus(withCookie(cookie))
+    const renewedCookie = renewed.headers.get("set-cookie")
+    expect(renewedCookie).toContain(cookie)
+    expect(renewedCookie).toContain(`Max-Age=${SESSION_TTL_MS / 1000}`)
+
+    // Past the original expiry, still signed in: the renewal carried it.
+    // A restarted server sees the renewed expiry from disk as well.
+    time = t0 + SESSION_TTL_MS * 1.4
+    const restarted = createAuthManager("secret", { sessionsFile: file, now: () => time })
+    expect(restarted.isAuthenticated(withCookie(cookie))).toBe(true)
   })
 })

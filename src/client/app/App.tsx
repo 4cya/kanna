@@ -16,6 +16,7 @@ import { shouldShowChatBrowserNotification, showChatBrowserNotification } from "
 import { getSetupLaunchAction, useProviderAuthStore } from "../stores/providerAuthStore"
 import { SetupWizard } from "../components/auth/SetupWizard"
 import type { ChatInfoSnapshot, ChatPreview, ChatTouchedFilesResult, ProviderAuthSnapshot } from "../../shared/types"
+import { resetAppViewport } from "../lib/appViewport"
 import { copyTextToClipboard } from "../lib/clipboard"
 import { playChatNotificationSound, shouldPlayChatSound } from "../lib/chatSounds"
 import { getBrowserWindowTitle, getChatNotificationEvents, getChatSoundBurstCount, type ChatNotificationEvent } from "./chatNotifications"
@@ -379,19 +380,39 @@ function KannaLayout() {
   }, [browserTitle, location.key])
 
   useEffect(() => {
+    let resetFrame = 0
+    // Coming back from an external link (`target="_blank"` in the installed
+    // PWA) can restore a stale document/visual-viewport scroll offset and
+    // leave the whole shell shifted down; see `appViewport.ts`. `pageshow`
+    // covers a bfcache return, `visibilitychange` a return from a background
+    // tab. The rAF re-check catches offsets the browser applies a frame late.
+    function resetViewport() {
+      resetAppViewport(document, window)
+      cancelAnimationFrame(resetFrame)
+      resetFrame = requestAnimationFrame(() => resetAppViewport(document, window))
+    }
+
     function handlePageShow() {
       document.title = browserTitle
+      resetViewport()
     }
 
     function handlePageHide() {
       document.title = APP_NAME
     }
 
+    function handleVisibilityChange() {
+      if (document.visibilityState === "visible") resetViewport()
+    }
+
     window.addEventListener("pageshow", handlePageShow)
     window.addEventListener("pagehide", handlePageHide)
+    document.addEventListener("visibilitychange", handleVisibilityChange)
     return () => {
+      cancelAnimationFrame(resetFrame)
       window.removeEventListener("pageshow", handlePageShow)
       window.removeEventListener("pagehide", handlePageHide)
+      document.removeEventListener("visibilitychange", handleVisibilityChange)
     }
   }, [browserTitle])
 

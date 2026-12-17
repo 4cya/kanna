@@ -507,6 +507,16 @@
     overflow: hidden;
   }
 
+  /* Pin the app shell to the layout viewport. The shell never scrolls as a
+     document (inner regions do), and a non-fixed shell can be left shifted
+     down by the scroll offset a mobile browser restores when the installed
+     PWA returns from an external link (`target="_blank"`); see
+     `client/lib/appViewport.ts`, which clears that offset on return. */
+  #root {
+    position: fixed;
+    inset: 0;
+  }
+
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);

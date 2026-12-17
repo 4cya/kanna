@@ -1,6 +1,19 @@
-import { randomBytes, timingSafeEqual } from "node:crypto"
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto"
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs"
+import path from "node:path"
 
 const SESSION_COOKIE_NAME = "kanna_session"
+
+/**
+ * How long a login lasts. The cookie carries the same span as Max-Age, so it
+ * survives the browser session ending (a phone killing a backgrounded PWA at
+ * night used to mean a fresh password prompt in the morning), and the server
+ * side expires the same token when the span runs out. `handleStatus` renews
+ * a session past its half-way point, so a regularly used device stays signed
+ * in while an abandoned one still lapses.
+ */
+export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000
+const SESSION_COOKIE_MAX_AGE = String(SESSION_TTL_MS / 1000)
 
 export interface AuthStatusPayload {
   enabled: boolean
@@ -186,13 +199,58 @@ export interface AuthManagerOptions {
    */
   trustProxy?: boolean
   now?: () => number
+  /**
+   * File holding the live sessions (token hashes + expiries), so a server
+   * restart does not sign every device out. Omit to keep sessions in memory
+   * only, which is what tests that never restart want.
+   */
+  sessionsFile?: string
+}
+
+/** Only the hash is ever persisted: a leaked file must not mint sessions. */
+function hashSessionToken(token: string) {
+  return createHash("sha256").update(token).digest("hex")
+}
+
+function loadPersistedSessions(file: string | undefined, now: () => number): Map<string, number> {
+  const sessions = new Map<string, number>()
+  if (!file) return sessions
+  try {
+    const parsed: unknown = JSON.parse(readFileSync(file, "utf8"))
+    if (!Array.isArray(parsed)) return sessions
+    for (const entry of parsed) {
+      if (!entry || typeof entry !== "object") continue
+      const { hash, expiresAt } = entry as { hash?: unknown; expiresAt?: unknown }
+      if (typeof hash === "string" && hash && typeof expiresAt === "number" && expiresAt > now()) {
+        sessions.set(hash, expiresAt)
+      }
+    }
+  } catch {
+    // No file yet (first run) or unreadable: start with no sessions.
+  }
+  return sessions
 }
 
 export function createAuthManager(password: string, options: AuthManagerOptions = {}): AuthManager {
-  const sessions = new Set<string>()
+  const now = options.now ?? Date.now
+  const sessions = loadPersistedSessions(options.sessionsFile, now)
   const expectedPassword = Buffer.from(password)
   const trustProxy = options.trustProxy ?? false
   const throttle = createLoginThrottle(options.now)
+
+  function persistSessions() {
+    if (!options.sessionsFile) return
+    try {
+      const entries = [...sessions.entries()].map(([hash, expiresAt]) => ({ hash, expiresAt }))
+      mkdirSync(path.dirname(options.sessionsFile), { recursive: true })
+      const tempFile = `${options.sessionsFile}.tmp-${process.pid}`
+      writeFileSync(tempFile, JSON.stringify(entries))
+      renameSync(tempFile, options.sessionsFile)
+    } catch {
+      // Persistence is best-effort: the in-memory sessions still work until
+      // the next restart, they just do not survive it.
+    }
+  }
 
   function getSessionToken(req: Request) {
     return parseCookies(req.headers.get("cookie")).get(SESSION_COOKIE_NAME) ?? null
@@ -200,7 +258,16 @@ export function createAuthManager(password: string, options: AuthManagerOptions 
 
   function isAuthenticated(req: Request) {
     const sessionToken = getSessionToken(req)
-    return Boolean(sessionToken && sessions.has(sessionToken))
+    if (!sessionToken) return false
+    const hash = hashSessionToken(sessionToken)
+    const expiresAt = sessions.get(hash)
+    if (expiresAt === undefined) return false
+    if (expiresAt <= now()) {
+      sessions.delete(hash)
+      persistSessions()
+      return false
+    }
+    return true
   }
 
   function validateOrigin(req: Request) {
@@ -211,16 +278,22 @@ export function createAuthManager(password: string, options: AuthManagerOptions 
     return origin === effectiveOrigin(req, trustProxy)
   }
 
+  function persistentSessionCookie(req: Request, sessionToken: string) {
+    return buildCookie(SESSION_COOKIE_NAME, sessionToken, req, trustProxy, [`Max-Age=${SESSION_COOKIE_MAX_AGE}`])
+  }
+
   function createSessionCookie(req: Request) {
     const sessionToken = randomBytes(32).toString("base64url")
-    sessions.add(sessionToken)
-    return buildCookie(SESSION_COOKIE_NAME, sessionToken, req, trustProxy)
+    sessions.set(hashSessionToken(sessionToken), now() + SESSION_TTL_MS)
+    persistSessions()
+    return persistentSessionCookie(req, sessionToken)
   }
 
   function clearSessionCookie(req: Request) {
     const sessionToken = getSessionToken(req)
     if (sessionToken) {
-      sessions.delete(sessionToken)
+      sessions.delete(hashSessionToken(sessionToken))
+      persistSessions()
     }
     return buildCookie(SESSION_COOKIE_NAME, "", req, trustProxy, ["Max-Age=0"])
   }
@@ -234,10 +307,25 @@ export function createAuthManager(password: string, options: AuthManagerOptions 
   }
 
   function handleStatus(req: Request) {
-    return Response.json({
+    const authenticated = isAuthenticated(req)
+    const response = Response.json({
       enabled: true,
-      authenticated: isAuthenticated(req),
+      authenticated,
     } satisfies AuthStatusPayload)
+    if (!authenticated) return response
+
+    // Sliding renewal: a session checked past its half-way point gets a
+    // fresh span, in the cookie and in the persisted expiry alike. The
+    // status check runs at app launch, which is the moment that matters.
+    const sessionToken = getSessionToken(req)!
+    const hash = hashSessionToken(sessionToken)
+    const expiresAt = sessions.get(hash)
+    if (expiresAt !== undefined && expiresAt - now() < SESSION_TTL_MS / 2) {
+      sessions.set(hash, now() + SESSION_TTL_MS)
+      persistSessions()
+      response.headers.set("Set-Cookie", persistentSessionCookie(req, sessionToken))
+    }
+    return response
   }
 
   function redirectToApp(req: Request) {

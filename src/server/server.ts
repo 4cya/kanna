@@ -189,7 +189,6 @@ export async function startKannaServer(options: StartKannaServerOptions = {}) {
   const readLlmProvider = () => readLlmProviderSnapshot(machine.llmProviderFile)
   const writeLlmProvider = (value: Parameters<typeof writeLlmProviderSnapshot>[0]) =>
     writeLlmProviderSnapshot(value, machine.llmProviderFile)
-  const auth = options.password ? createAuthManager(options.password, { trustProxy: options.trustProxy ?? false }) : null
   // The names this server answers to (request-guard.ts). The file is for a
   // server nobody passes flags to: the one Kanna for Mac starts.
   const allowedHostsFile = machine.allowedHostsFile ?? path.join(getDataRootDir(homedir()), "allowed-hosts")
@@ -206,6 +205,14 @@ export async function startKannaServer(options: StartKannaServerOptions = {}) {
   const logRefusal = createRefusalLog((message) => console.warn(`${LOG_PREFIX} ${message}`))
   const diagnostics = new PerformanceLog(options.dataDir ?? getDataDir(homedir()), undefined)
   const store = new EventStore(options.dataDir, diagnostics)
+  // Sessions persist (as token hashes) in the data dir, so a restart does
+  // not sign every device out; they still expire after SESSION_TTL_MS.
+  const auth = options.password
+    ? createAuthManager(options.password, {
+        trustProxy: options.trustProxy ?? false,
+        sessionsFile: path.join(store.dataDir, "auth-sessions.json"),
+      })
+    : null
   const diffStore = new DiffStore(store.dataDir)
   const machineDisplayName = getMachineDisplayName()
   // Mutable: device-code pairing can attach a cloud runtime mid-flight, and
