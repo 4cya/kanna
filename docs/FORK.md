@@ -45,6 +45,7 @@
 | `bb7ac44` | 上游查看器单开与 1 小时自动关闭（cherry-pick `9963b8f`） | `viewer` 相关状态与组件 | 查看器测试 |
 | `cd22706` | 上游请求密钥前按名称检查 env 文件（cherry-pick `056ce77`） | `harness-instructions.ts`、`kanna-secret-tools.ts`、`secrets.test.ts` | `secrets.test.ts`、`harness-instructions.test.ts` |
 | `9128204` | 上游移除单会话并发子会话上限（cherry-pick `b411b3f`） | `orchestrator.ts`、`orchestrator.test.ts` | `orchestrator.test.ts` |
+| `3d39a4e` | 新增时间线 Notes 记事本页面 | `notes.ts`、`NotesPage.tsx`、`protocol.ts`、`ws-router.ts` | `notes.test.ts`、`ws-router.test.ts`、`bun run check` |
 
 ## 上游同步流程
 
