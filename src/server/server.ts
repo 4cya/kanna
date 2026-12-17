@@ -52,6 +52,7 @@ import { checkRequest, createHostAllowlist, createRefusalLog, isLoopbackBind, pa
 import { PortTunnelManager } from "./port-tunnels"
 import { TerminalManager } from "./terminal-manager"
 import { createWsRouter, type ClientState } from "./ws-router"
+import { NotesManager } from "./notes"
 import { instanceFingerprint } from "./instance"
 import { deleteProjectUpload, inferAttachmentContentType, inferProjectFileContentType, persistProjectUpload } from "./uploads"
 import { getProjectUploadDir } from "./paths"
@@ -285,6 +286,8 @@ export async function startKannaServer(options: StartKannaServerOptions = {}) {
   const devboxUi = Boolean(options.directCloud) || process.env.KANNA_DEVBOX_UI === "1"
   const appSettings = new AppSettingsManager(path.join(store.dataDir, "settings.json"), { devbox: devboxUi })
   await appSettings.initialize()
+  const notes = new NotesManager(path.join(store.dataDir, "notes.json"))
+  await notes.initialize()
   // Which editors and terminals this machine has, for the "Open in…" menus.
   // Deliberately not awaited: it shells out per app, and the menus render
   // fine (nothing greyed out) until the result lands.
@@ -402,6 +405,7 @@ export async function startKannaServer(options: StartKannaServerOptions = {}) {
     portTunnels,
     keybindings,
     appSettings,
+    notes,
     analytics,
     usageLimits,
     llmProvider: {

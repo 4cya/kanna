@@ -2949,3 +2949,53 @@ describe("transcript windows", () => {
     }
   })
 })
+
+describe("notes commands", () => {
+  test("create, update and delete push fresh snapshots to subscribers", async () => {
+    const { NotesManager } = await import("./notes")
+    const dataDir = await mkdtemp(path.join(tmpdir(), "kanna-router-notes-"))
+    try {
+      const notes = new NotesManager(path.join(dataDir, "notes.json"))
+      await notes.initialize()
+      const router = createTestRouter({ notes })
+      const ws = new FakeWebSocket()
+      router.handleOpen(ws as never)
+      const send = (id: string, command: unknown) => router.handleMessage(ws as never, JSON.stringify({ v: PROTOCOL_VERSION, type: "command", id, command }))
+
+      await router.handleMessage(ws as never, JSON.stringify({ v: PROTOCOL_VERSION, type: "subscribe", id: "notes-sub", topic: { type: "notes" } }))
+      expect(ws.sent).toContainEqual({ v: PROTOCOL_VERSION, type: "snapshot", id: "notes-sub", snapshot: { type: "notes", data: { notes: [] } } })
+
+      await send("create", { type: "notes.create", content: "tunnel command" })
+      const created = ws.sent.find((message) => (message as { type?: string; id?: string }).type === "ack" && (message as { id?: string }).id === "create") as { result: { id: string; content: string } }
+      expect(created.result.content).toBe("tunnel command")
+      await new Promise((resolve) => setTimeout(resolve, 10))
+      expect((ws.sent.at(-1) as { snapshot?: { data?: { notes?: Array<{ content: string }> } } }).snapshot?.data?.notes?.map((note) => note.content)).toEqual(["tunnel command"])
+
+      await send("update", { type: "notes.update", id: created.result.id, content: "updated command" })
+      await new Promise((resolve) => setTimeout(resolve, 10))
+      expect((ws.sent.at(-1) as { snapshot?: { data?: { notes?: Array<{ content: string }> } } }).snapshot?.data?.notes?.map((note) => note.content)).toEqual(["updated command"])
+
+      await send("delete", { type: "notes.delete", id: created.result.id })
+      await new Promise((resolve) => setTimeout(resolve, 10))
+      expect((ws.sent.at(-1) as { snapshot?: { data?: { notes?: Array<{ content: string }> } } }).snapshot?.data?.notes).toEqual([])
+    } finally {
+      await rm(dataDir, { recursive: true, force: true })
+    }
+  })
+
+  test("a failing note command answers with an error", async () => {
+    const { NotesManager } = await import("./notes")
+    const dataDir = await mkdtemp(path.join(tmpdir(), "kanna-router-notes-"))
+    try {
+      const notes = new NotesManager(path.join(dataDir, "notes.json"))
+      await notes.initialize()
+      const router = createTestRouter({ notes })
+      const ws = new FakeWebSocket()
+      router.handleOpen(ws as never)
+      await router.handleMessage(ws as never, JSON.stringify({ v: PROTOCOL_VERSION, type: "command", id: "empty", command: { type: "notes.create", content: "  " } }))
+      expect(ws.sent).toContainEqual({ v: PROTOCOL_VERSION, type: "error", id: "empty", message: "A note cannot be empty." })
+    } finally {
+      await rm(dataDir, { recursive: true, force: true })
+    }
+  })
+})

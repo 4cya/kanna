@@ -805,6 +805,8 @@ export class DemoBackend {
         return { type: "usage-limits", data: { providers: [] } }
       case "terminal":
         return null
+      case "notes":
+        return { type: "notes", data: { notes: [] } }
     }
   }
 

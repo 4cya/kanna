@@ -27,6 +27,7 @@ import { writeStandaloneTranscriptExport } from "./standalone-export"
 import { TerminalManager } from "./terminal-manager"
 import type { WorktreeProbe } from "./worktree-probe"
 import type { ProjectIcons } from "./project-icons"
+import type { NotesManager } from "./notes"
 import type { ProviderAuthManager } from "./provider-auth"
 import type { UsageLimitsManager } from "./usage-limits"
 import { deriveChatSnapshot, deriveChatTouchedFiles, deriveLocalProjectsSnapshot, deriveSidebarData } from "./read-models"
@@ -120,6 +121,7 @@ interface CreateWsRouterArgs {
   portTunnels?: Pick<PortTunnelManager, "expose" | "unexpose" | "getPublicUrl">
   keybindings: KeybindingsManager
   appSettings: Pick<AppSettingsManager, "getSnapshot" | "write" | "writePatch" | "onChange">
+  notes?: Pick<NotesManager, "getSnapshot" | "create" | "update" | "delete">
   analytics?: AnalyticsReporter
   llmProvider: {
     read: () => Promise<LlmProviderSnapshot>
@@ -159,6 +161,7 @@ interface SnapshotBroadcastFilter {
   includeLocalProjects?: boolean
   includeKeybindings?: boolean
   includeAppSettings?: boolean
+  includeNotes?: boolean
   includeUsageLimits?: boolean
   includeProviderAuth?: boolean
   chatIds?: Set<string>
@@ -250,6 +253,7 @@ export function createWsRouter({
   portTunnels,
   keybindings,
   appSettings,
+  notes,
   analytics,
   llmProvider,
   refreshDiscovery,
@@ -363,6 +367,9 @@ export function createWsRouter({
     }
     if (topic.type === "app-settings") {
       return Boolean(filter.includeAppSettings)
+    }
+    if (topic.type === "notes") {
+      return Boolean(filter.includeNotes)
     }
     if (topic.type === "usage-limits") {
       return Boolean(filter.includeUsageLimits)
@@ -581,6 +588,18 @@ export function createWsRouter({
         snapshot: {
           type: "app-settings",
           data: withProviderCatalog(appSettings.getSnapshot()),
+        },
+      }
+    }
+
+    if (topic.type === "notes") {
+      return {
+        v: PROTOCOL_VERSION,
+        type: "snapshot",
+        id,
+        snapshot: {
+          type: "notes",
+          data: notes?.getSnapshot() ?? { notes: [] },
         },
       }
     }
@@ -1423,6 +1442,27 @@ export function createWsRouter({
         }
         case "settings.readLlmProvider": {
           send(ws, { v: PROTOCOL_VERSION, type: "ack", id, result: await llmProvider.read() })
+          return
+        }
+        case "notes.create": {
+          if (!notes) throw new Error("Notes are not available.")
+          const result = await notes.create(command.content)
+          send(ws, { v: PROTOCOL_VERSION, type: "ack", id, result })
+          void broadcastFilteredSnapshots({ includeNotes: true })
+          return
+        }
+        case "notes.update": {
+          if (!notes) throw new Error("Notes are not available.")
+          const result = await notes.update(command.id, command.content)
+          send(ws, { v: PROTOCOL_VERSION, type: "ack", id, result })
+          void broadcastFilteredSnapshots({ includeNotes: true })
+          return
+        }
+        case "notes.delete": {
+          if (!notes) throw new Error("Notes are not available.")
+          await notes.delete(command.id)
+          send(ws, { v: PROTOCOL_VERSION, type: "ack", id })
+          void broadcastFilteredSnapshots({ includeNotes: true })
           return
         }
         case "settings.writeLlmProvider": {

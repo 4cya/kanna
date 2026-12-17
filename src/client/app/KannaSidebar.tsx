@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react"
-import { ArrowLeft, ArrowRight, ChevronLeft, Flower, House, Loader2, PanelLeft, Search, Plus, Settings, Settings2, SquarePen, Terminal } from "lucide-react"
+import { ArrowLeft, ArrowRight, ChevronLeft, Flower, House, Loader2, NotebookPen, PanelLeft, Search, Plus, Settings, Settings2, SquarePen, Terminal } from "lucide-react"
 import { useLocation, useNavigate, useNavigationType } from "react-router-dom"
 import { OPEN_LAYER_SELECTOR, useEdgePeek } from "./useEdgePeek"
 import { APP_NAME } from "../../shared/branding"
@@ -1147,6 +1147,19 @@ function KannaSidebarImpl({
                 ) : null}
               </div>
             ) : null}
+            <button
+              type="button"
+              onClick={() => navigate("/notes")}
+              className={cn(
+                "flex w-full items-center gap-2 rounded-lg border border-border/0 px-2 py-1.5 max-md:py-2 text-sm max-md:text-base transition-colors hover:border-border hover:bg-muted",
+                location.pathname === "/notes"
+                  ? "bg-muted border-border text-foreground"
+                  : "text-muted-foreground hover:text-accent-foreground"
+              )}
+            >
+              <NotebookPen className="h-4 w-4 shrink-0" />
+              <span>Notes</span>
+            </button>
 
             <div>
             {!hasVisibleChats && isConnecting ? (

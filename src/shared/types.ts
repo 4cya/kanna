@@ -1834,6 +1834,17 @@ export interface LlmProviderValidationResult {
   error: unknown | null
 }
 
+export interface NoteEntry {
+  id: string
+  content: string
+  createdAt: number
+  updatedAt: number
+}
+
+export interface NotesSnapshot {
+  notes: NoteEntry[]
+}
+
 export type KeybindingAction =
   | "toggleEmbeddedTerminal"
   | "toggleRightSidebar"

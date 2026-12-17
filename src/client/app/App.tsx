@@ -22,6 +22,7 @@ import { getBrowserWindowTitle, getChatNotificationEvents, getChatSoundBurstCoun
 import { KannaSidebar } from "./KannaSidebar"
 import { ChatPage } from "./ChatPage"
 import { LocalProjectsPage } from "./LocalProjectsPage"
+import { NotesPage } from "./NotesPage"
 import { OpenRouterCallbackPage } from "./OpenRouterCallbackPage"
 // Code-split: its own route, with 8 settings sections and a second
 // react-markdown instance behind the changelog.
@@ -266,7 +267,7 @@ function KannaLayout() {
   const chatSoundId = useChatSoundPreferencesStore((store) => store.chatSoundId)
   const chatBrowserNotificationPreference = useChatSoundPreferencesStore((store) => store.chatBrowserNotificationPreference)
   // Pages with no header of their own get a floating back button on mobile.
-  const showMobileBackButton = location.pathname === "/home" || location.pathname === "/terminal"
+  const showMobileBackButton = location.pathname === "/home" || location.pathname === "/terminal" || location.pathname === "/notes"
   // Selected as the finished string rather than derived from the snapshot: the
   // title changes when a chat is renamed or a badge count moves, and this hook
   // should not re-render the layout for anything else the sidebar carries.
@@ -538,6 +539,7 @@ export function App() {
                 there; beside it on desktop goes what `/` shows. */}
             <Route path="/project/:projectId" element={<div className="hidden md:contents"><LocalProjectsPage /></div>} />
             <Route path="/terminal" element={<TerminalPage />} />
+            <Route path="/notes" element={<NotesPage />} />
             {/* Every state of the Tasks and Workflow widgets, on made-up data. */}
             <Route path="/workflows" element={<Suspense fallback={null}><WorkflowsGalleryPage /></Suspense>} />
           </Route>

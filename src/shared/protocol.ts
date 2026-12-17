@@ -12,6 +12,7 @@ import type {
   LlmProviderSnapshot,
   LocalProjectsSnapshot,
   ModelOptions,
+  NotesSnapshot,
   SelectedBranch,
   SidebarData,
   StandaloneTranscriptAttachmentMode,
@@ -59,6 +60,7 @@ export type SubscriptionTopic =
   | { type: "local-projects" }
   | { type: "keybindings" }
   | { type: "app-settings" }
+  | { type: "notes" }
   | { type: "usage-limits" }
   | { type: "provider-auth" }
   | {
@@ -162,6 +164,9 @@ export type ClientCommand =
   | { type: "settings.writeKeybindings"; bindings: KeybindingsSnapshot["bindings"] }
   | { type: "settings.readAppSettings" }
   | { type: "settings.writeAppSettings"; analyticsEnabled: boolean }
+  | { type: "notes.create"; content: string }
+  | { type: "notes.update"; id: string; content: string }
+  | { type: "notes.delete"; id: string }
   | { type: "settings.writeAppSettingsPatch"; patch: AppSettingsPatch }
   | { type: "settings.readLlmProvider" }
   | { type: "usage.refresh"; force?: boolean }
@@ -403,6 +408,7 @@ export type ServerSnapshot =
   | { type: "local-projects"; data: LocalProjectsSnapshot }
   | { type: "keybindings"; data: KeybindingsSnapshot }
   | { type: "app-settings"; data: AppSettingsSnapshot }
+  | { type: "notes"; data: NotesSnapshot }
   | { type: "usage-limits"; data: UsageLimitsSnapshot }
   | { type: "provider-auth"; data: ProviderAuthSnapshot }
   | { type: "llm-provider"; data: LlmProviderSnapshot }
